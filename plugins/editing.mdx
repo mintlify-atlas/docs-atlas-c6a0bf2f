@@ -1,0 +1,396 @@
+---
+title: Editing enhancement plugins
+description: Autopairs, auto-tags, comments, indentation detection, and motion plugins for efficient code editing
+---
+
+This configuration includes comprehensive editing enhancements for efficient code manipulation across multiple languages.
+
+## Autopairs
+
+Intelligent bracket and quote pairing with language-specific rules:
+
+```lua lua/plugins/editing.lua
+{
+  "windwp/nvim-autopairs",
+  event = "InsertEnter",
+  dependencies = {
+    "nvim-treesitter/nvim-treesitter",
+    "saghen/blink.cmp",
+  },
+}
+```
+
+### Features
+
+<CardGroup cols={2}>
+  <Card title="Treesitter-aware" icon="tree">
+    Understands context to avoid pairing in strings/comments
+  </Card>
+  <Card title="Language-specific" icon="code">
+    Custom rules for Go, Rust, JavaScript, TypeScript, React
+  </Card>
+  <Card title="JSX support" icon="react">
+    Space padding for JSX expressions
+  </Card>
+  <Card title="Smart deletion" icon="delete-left">
+    Delete both pairs with single backspace
+  </Card>
+</CardGroup>
+
+### Configuration
+
+```lua lua/plugins/editing.lua
+npairs.setup({
+  check_ts = true, -- Use treesitter for smarter pairing
+  ts_config = {
+    lua = { "string", "source" },
+    javascript = { "template_string" },
+    typescript = { "template_string" },
+    javascriptreact = { "template_string", "jsx_attribute" },
+    typescriptreact = { "template_string", "jsx_attribute" },
+  },
+  disable_filetype = { "TelescopePrompt", "vim", "lazy", "mason" },
+  enable_check_bracket_line = true,
+  enable_bracket_in_quote = true,
+  map_cr = true, -- Handle JSX Enter!
+  map_bs = true, -- Map backspace for pair deletion
+})
+```
+
+<Info>Treesitter integration prevents autopairs from triggering inside strings, comments, and template literals.</Info>
+
+### JSX space padding
+
+Automatically adds space padding in JSX braces:
+
+```lua lua/plugins/editing.lua
+Rule(" ", " ")
+  :with_pair(function(opts)
+    local pair = opts.line:sub(opts.col - 1, opts.col)
+    return vim.tbl_contains({
+      brackets[1][1] .. brackets[1][2],
+      brackets[2][1] .. brackets[2][2],
+      brackets[3][1] .. brackets[3][2],
+    }, pair)
+  end)
+```
+
+**Example:**
+```jsx
+<div className={|}>
+// Press space:
+<div className={ | }>
+```
+
+### Language-specific rules
+
+<Tabs>
+  <Tab title="Rust">
+    ```lua
+    npairs.add_rule(Rule("<", ">", { "rust" })
+      :with_pair(cond.before_regex("%a+:?:?$", 3)))
+    ```
+    
+    Handles lifetime annotations and turbofish:
+    - `Vec<|>` 
+    - `'a<|>`
+  </Tab>
+  <Tab title="Go">
+    ```lua
+    npairs.add_rule(Rule("{", "}", { "go" })
+      :with_pair(cond.not_after_regex("%s")))
+    ```
+    
+    Better struct literal handling:
+    - `User{|}` works correctly
+    - Avoids issues with whitespace
+  </Tab>
+  <Tab title="JSX/TSX">
+    Template string awareness prevents pairing inside:
+    ```javascript
+    const str = `no pairing ${|} here`
+    ```
+  </Tab>
+</Tabs>
+
+### Blink.cmp integration
+
+```lua lua/plugins/editing.lua
+local blink_ok, blink = pcall(require, "blink.cmp")
+if blink_ok then
+  -- blink.cmp doesn't need explicit autopairs integration
+  -- autopairs' map_cr handles <CR> behavior automatically
+end
+```
+
+Autopairs works seamlessly with Blink.cmp completion.
+
+## Auto-tags
+
+Automatic HTML/JSX tag closing and renaming:
+
+```lua lua/plugins/editing.lua
+{
+  "windwp/nvim-ts-autotag",
+  event = { "BufReadPost", "BufNewFile" },
+  opts = {
+    opts = {
+      enable_close = true,      -- Auto close tags
+      enable_rename = true,     -- Auto rename pairs
+      enable_close_on_slash = true, -- Auto close on trailing </
+    },
+  },
+}
+```
+
+### Features
+
+<Steps>
+  <Step title="Auto close">
+    ```html
+    <div>|</div>
+    <!-- Type content, tag closes automatically -->
+    ```
+  </Step>
+  <Step title="Auto rename">
+    ```html
+    <div>content</div>
+    <!-- Change div to span, closing tag updates automatically -->
+    <span>content</span>
+    ```
+  </Step>
+  <Step title="Self-closing">
+    ```jsx
+    <Component /|
+    <!-- Type >, automatically becomes self-closing -->
+    <Component />
+    ```
+  </Step>
+</Steps>
+
+### Supported languages
+
+- HTML
+- XML
+- JavaScript (JSX)
+- TypeScript (TSX)
+- Vue
+- Svelte
+- PHP
+
+## Comments
+
+Context-aware commenting with JSX support:
+
+```lua lua/plugins/editing.lua
+{
+  "numToStr/Comment.nvim",
+  lazy = false,
+  dependencies = { "JoosepAlviste/nvim-ts-context-commentstring" },
+  config = function()
+    require("Comment").setup({
+      pre_hook = require("ts_context_commentstring.integrations.comment_nvim").create_pre_hook(),
+    })
+  end,
+}
+```
+
+### Keybindings
+
+| Key | Mode | Action | Description |
+|-----|------|--------|-------------|
+| `gcc` | Normal | Toggle line | Comment/uncomment current line |
+| `gbc` | Normal | Toggle block | Block comment current line |
+| `gc` | Visual | Toggle lines | Comment/uncomment selection |
+| `gb` | Visual | Toggle block | Block comment selection |
+
+### Context-aware comments
+
+```lua lua/plugins/editing.lua
+{
+  "JoosepAlviste/nvim-ts-context-commentstring",
+  lazy = true,
+  opts = {
+    enable_autocmd = false, -- Handled by Comment.nvim pre_hook
+  },
+}
+```
+
+Automatically uses correct comment syntax based on context:
+
+<Tabs>
+  <Tab title="JSX/TSX">
+    ```jsx
+    function App() {
+      return (
+        <div>
+          {/* HTML comment in JSX */}
+          // JavaScript comment outside JSX
+        </div>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Vue">
+    ```vue
+    <template>
+      <!-- HTML comment -->
+    </template>
+    
+    <script>
+    // JavaScript comment
+    </script>
+    
+    <style>
+    /* CSS comment */
+    </style>
+    ```
+  </Tab>
+  <Tab title="Markdown">
+    ```markdown
+    <!-- Markdown comment -->
+    
+    ```js
+    // JavaScript in code block
+    ```
+  </Tab>
+</Tabs>
+
+<Info>Context-commentstring uses Treesitter to determine the correct comment syntax for the current cursor position.</Info>
+
+## Vim-sleuth
+
+Automatic indentation detection:
+
+```lua lua/plugins/editing.lua
+{ "tpope/vim-sleuth" }
+```
+
+Automatically detects and sets:
+- `shiftwidth` - Indentation width
+- `expandtab` - Tabs vs spaces
+- `tabstop` - Tab display width
+
+<Note>Vim-sleuth analyzes the file and other project files to detect the indentation style automatically.</Note>
+
+## CamelCase motion
+
+Navigate and operate on CamelCase and snake_case words:
+
+```lua lua/plugins/editing.lua
+{
+  "bkad/CamelCaseMotion",
+  init = function()
+    vim.g.camelcasemotion_key = "<leader>"
+  end,
+}
+```
+
+### Keybindings
+
+All motions are prefixed with `<leader>`:
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<leader>w` | Next word | Jump to next CamelCase word part |
+| `<leader>b` | Previous word | Jump to previous CamelCase word part |
+| `<leader>e` | End of word | Jump to end of CamelCase word part |
+| `<leader>ge` | End backwards | Jump backwards to end of word part |
+
+### Example
+
+```javascript
+const myVariableName = "value"
+//    ^ <leader>w -> ^ <leader>w -> ^ <leader>w -> ^
+```
+
+### Text objects
+
+| Operator | Target | Description |
+|----------|--------|-------------|
+| `i<leader>w` | Inner word | CamelCase word part (inner) |
+| `a<leader>w` | Around word | CamelCase word part (outer) |
+
+**Examples:**
+- `di<leader>w` - Delete CamelCase word part
+- `ci<leader>w` - Change CamelCase word part
+- `vi<leader>w` - Select CamelCase word part
+
+## Additional editing features
+
+### From mini.nvim
+
+<CardGroup cols={2}>
+  <Card title="Surround" icon="quote-left" href="/plugins/productivity">
+    Add/delete/replace surrounding brackets, quotes, etc.
+  </Card>
+  <Card title="Split/join" icon="arrows-split-up-and-left">
+    Split/join code blocks intelligently (gS)
+  </Card>
+  <Card title="Operators" icon="function">
+    Additional operators for replace, exchange, sort
+  </Card>
+</CardGroup>
+
+### From Treesitter
+
+<CardGroup cols={2}>
+  <Card title="Text objects" icon="square-dashed" href="/plugins/treesitter">
+    Code-aware text objects (af, if, ac, ic, etc.)
+  </Card>
+  <Card title="Parameter swap" icon="right-left">
+    Swap function parameters with &lt;leader&gt;a/&lt;leader&gt;A
+  </Card>
+</CardGroup>
+
+## Workflow examples
+
+<Tabs>
+  <Tab title="Rename HTML tag">
+    ```html
+    <div class="container">
+      Content
+    </div>
+    ```
+    
+    1. Change `div` to `section`
+    2. Closing tag updates automatically to `</section>`
+  </Tab>
+  <Tab title="Comment JSX">
+    ```jsx
+    return (
+      <div>
+        <Component prop="value" />
+      </div>
+    )
+    ```
+    
+    1. Visual select JSX component
+    2. Press `gc`
+    3. Becomes `{/* <Component prop="value" /> */}`
+  </Tab>
+  <Tab title="Navigate CamelCase">
+    ```javascript
+    function processUserDataFromAPI() {
+    //       ^ cursor here
+    ```
+    
+    1. Press `<leader>w` → jumps to User
+    2. Press `<leader>w` → jumps to Data
+    3. Press `<leader>w` → jumps to From
+  </Tab>
+</Tabs>
+
+## Related plugins
+
+<CardGroup cols={2}>
+  <Card title="Completions" icon="sparkles" href="/plugins/completions">
+    Blink.cmp integrates with autopairs for completion
+  </Card>
+  <Card title="Treesitter" icon="tree" href="/plugins/treesitter">
+    Powers context detection for autopairs and comments
+  </Card>
+  <Card title="Mini.nvim" icon="cube">
+    Additional editing operators and surround
+  </Card>
+</CardGroup>

@@ -1,0 +1,247 @@
+---
+title: Adding plugins
+description: Learn how to add and configure new plugins using lazy.nvim package manager
+---
+
+This configuration uses [lazy.nvim](https://github.com/folke/lazy.nvim) as the package manager. All plugins are automatically loaded from the `lua/plugins/` directory structure.
+
+## Plugin structure
+
+Plugins are organized into three main import groups:
+
+- `plugins` - General plugins (UI, editing, productivity)
+- `plugins.languages` - Language-specific plugins (TypeScript, Go, Markdown)
+- `plugins.lsp` - LSP configuration and related plugins
+
+These import groups are defined in `lua/core/lazy.lua:27-30`.
+
+## Adding a new plugin
+
+<Steps>
+  <Step title="Create a plugin file">
+    Create a new Lua file in the appropriate directory:
+    
+    ```lua lua/plugins/my-plugin.lua
+    return {
+      "author/plugin-name",
+      enabled = true,
+      lazy = false,
+      opts = {
+        -- Plugin configuration options
+      },
+    }
+    ```
+  </Step>
+
+  <Step title="Configure the plugin">
+    Add your plugin configuration. Here's a complete example from the theme configuration:
+    
+    ```lua lua/plugins/theme.lua
+    return {
+      {
+        "sainnhe/gruvbox-material",
+        enabled = true,
+        lazy = false,
+        priority = 1000,
+        init = function()
+          vim.cmd.colorscheme("gruvbox-material")
+          vim.g.colors_name = "gruvbox-material"
+        end,
+      },
+    }
+    ```
+  </Step>
+
+  <Step title="Restart Neovim">
+    lazy.nvim will automatically detect and install the new plugin on next startup.
+  </Step>
+</Steps>
+
+## Plugin configuration options
+
+### Common options
+
+<CodeGroup>
+```lua Basic plugin
+return {
+  "author/plugin-name",
+  enabled = true,        -- Toggle plugin on/off
+  lazy = false,          -- Load immediately vs lazy-load
+  priority = 1000,       -- Load order (higher = earlier)
+  dependencies = {       -- Required plugins
+    "other/plugin",
+  },
+}
+```
+
+```lua With configuration
+return {
+  "author/plugin-name",
+  opts = {
+    option1 = "value",
+    option2 = true,
+  },
+  config = function()
+    -- Custom setup code
+    require("plugin").setup({
+      custom_option = "value",
+    })
+  end,
+}
+```
+
+```lua Event-based loading
+return {
+  "author/plugin-name",
+  event = { "BufReadPre", "BufNewFile" },
+  ft = { "lua", "vim" },  -- Load on filetype
+  cmd = "PluginCommand",   -- Load on command
+  keys = {                 -- Load on keymap
+    { "<leader>p", "<cmd>PluginCommand<cr>" },
+  },
+}
+```
+</CodeGroup>
+
+## Language-specific plugins
+
+For language-specific functionality, create files in `lua/plugins/languages/`:
+
+```lua lua/plugins/languages/typescript.lua
+return {
+  {
+    "dmmulroy/ts-error-translator.nvim",
+    enabled = true,
+    opts = {
+      auto_attach = true,
+      servers = {
+        "tsgo",
+      },
+    },
+  },
+}
+```
+
+<Info>
+Language plugins are automatically imported via the `{ import = "plugins.languages" }` spec in lazy.lua:29.
+</Info>
+
+## Example: Go plugin configuration
+
+Here's a real-world example showing advanced plugin configuration with dependencies and custom setup:
+
+```lua lua/plugins/languages/lessgo.lua
+return {
+  {
+    "ray-x/go.nvim",
+    enabled = true,
+    dependencies = {
+      "ray-x/guihua.lua",
+      "nvim-treesitter/nvim-treesitter",
+      "neovim/nvim-lspconfig",
+      "saghen/blink.cmp",
+    },
+    config = function(_, opts)
+      require("go").setup({
+        lsp_keymaps = false,
+        lsp_codelens = false,
+        lsp_on_attach = false,
+        lsp_cfg = false,      -- disable go.nvim LSP, using lspconfig instead
+        diagnostic = false,   -- using tiny-diagnostics + nvim-lint instead
+        luasnip = false,
+      })
+    end,
+    ft = { "go", "gomod" }, -- Only load for Go files
+  },
+}
+```
+
+## Lazy.nvim configuration
+
+The main lazy.nvim setup includes these settings:
+
+```lua lua/core/lazy.lua
+require("lazy").setup({
+  change_detection = {
+    enabled = true,
+    notify = false,
+  },
+  dev = {
+    path = "~/myCodes",  -- Local plugin development
+  },
+  ui = {
+    border = "rounded",
+    backdrop = 80,
+    title_pos = "left",
+  },
+  install = { colorscheme = { "gruvbox-material" } },
+  checker = {
+    enabled = true,      -- Check for updates periodically
+    notify = false,
+    frequency = 360,     -- Every 10 hours
+    check_pinned = true,
+  },
+})
+```
+
+## Disabling built-in plugins
+
+For better performance, several built-in Neovim plugins are disabled:
+
+```lua lua/core/lazy.lua
+performance = {
+  rtp = {
+    disabled_plugins = {
+      "gzip",
+      "tarPlugin",
+      "tohtml",
+      "tutor",
+      "zipPlugin",
+    },
+  },
+}
+```
+
+<Warning>
+Disabling built-in plugins can affect functionality. Only disable plugins you're certain you don't need.
+</Warning>
+
+## Switching between plugins
+
+To switch between alternative plugins, use the `enabled` flag:
+
+```lua lua/plugins/theme.lua
+return {
+  {
+    "sainnhe/gruvbox-material",
+    enabled = true,  -- Active theme
+    priority = 1000,
+    init = function()
+      vim.cmd.colorscheme("gruvbox-material")
+    end,
+  },
+  {
+    "comfysage/gruvboxed",
+    enabled = false,  -- Alternative theme (disabled)
+    priority = 1000,
+    init = function()
+      vim.cmd.colorscheme("gruvboxed")
+    end,
+  },
+}
+```
+
+## Commands
+
+Useful lazy.nvim commands:
+
+- `:Lazy` - Open lazy.nvim UI
+- `:Lazy update` - Update all plugins
+- `:Lazy sync` - Install missing and update plugins
+- `:Lazy clean` - Remove unused plugins
+- `:Lazy profile` - Profile startup time
+- `:Lazy log` - Show recent updates
+
+<Note>
+Changes to plugin files are automatically detected. The lazy.nvim UI will show a notification when changes are detected.
+</Note>

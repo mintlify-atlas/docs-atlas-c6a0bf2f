@@ -1,0 +1,340 @@
+---
+title: nvim-lspconfig reference
+description: Language Server Protocol configuration and server settings
+---
+
+## Overview
+
+This configuration uses Neovim's native LSP client (0.11+) with nvim-lspconfig for standardized server configurations. All language servers are installed globally and managed outside of Neovim.
+
+**Configuration file:** `lua/plugins/lsp/init.lua:11`
+
+## Architecture
+
+The LSP configuration follows a three-layer approach:
+
+1. **Global defaults** - Applied to all language servers via `vim.lsp.config("*")`
+2. **nvim-lspconfig defaults** - Standard configurations from the lspconfig repository
+3. **Local overrides** - Custom settings in `after/lsp/*.lua` files
+
+<Info>
+  Server-specific configurations in `after/lsp/` directories take precedence over default settings.
+</Info>
+
+## Enabled language servers
+
+The configuration enables the following language servers (source:42-60):
+
+<Tabs>
+  <Tab title="Languages">
+    - **lua_ls** - Lua language server
+    - **gopls** - Go language server
+    - **tsgo** - TypeScript/JavaScript (Microsoft's native server)
+    - **bashls** - Bash/Shell script support
+    - **clangd** - C/C++ language server
+  </Tab>
+  
+  <Tab title="Web technologies">
+    - **angularls** - Angular framework support (requires @angular/language-server)
+    - **cssls** - CSS/SCSS/Less
+    - **html** - HTML language server
+    - **tailwindcss** - Tailwind CSS IntelliSense
+    - **emmet_language_server** - Emmet abbreviation expansion
+  </Tab>
+  
+  <Tab title="Formatting & linting">
+    - **biome** - Modern linting/formatting for JS/TS/JSON (activates only with biome.json)
+  </Tab>
+  
+  <Tab title="Configuration formats">
+    - **jsonls** - JSON language server
+    - **yamlls** - YAML language server
+    - **dockerls** - Dockerfile support
+  </Tab>
+  
+  <Tab title="Writing tools">
+    - **harper_ls** - Grammar and spell checking for markdown, git commits, etc.
+  </Tab>
+</Tabs>
+
+<Note>
+  `markdown_oxide` is currently disabled but can be re-enabled by uncommenting line 54.
+</Note>
+
+## Global capabilities
+
+All servers share these capabilities (source:21-29):
+
+<Accordion title="Blink.cmp integration">
+  Capabilities are automatically merged from Blink.cmp for intelligent completion:
+  
+  ```lua
+  local capabilities = require("blink.cmp").get_lsp_capabilities({
+    textDocument = {
+      foldingRange = {
+        dynamicRegistration = false,
+        lineFoldingOnly = true,
+      },
+    },
+  })
+  ```
+</Accordion>
+
+<Accordion title="Folding support">
+  <ParamField path="textDocument.foldingRange.dynamicRegistration" type="boolean" default="false">
+    Disables dynamic registration for folding ranges.
+  </ParamField>
+  
+  <ParamField path="textDocument.foldingRange.lineFoldingOnly" type="boolean" default="true">
+    Only enables line-based folding (used by nvim-ufo).
+  </ParamField>
+</Accordion>
+
+<Accordion title="Root markers">
+  <ParamField path="root_markers" type="string[]" default='[".git"]'>
+    All servers use `.git` directory to detect project root.
+  </ParamField>
+</Accordion>
+
+## Keymaps
+
+Keymaps are automatically set up when an LSP server attaches to a buffer (source:65-132):
+
+<Accordion title="Navigation">
+  Navigation keymaps are delegated to Snacks pickers for enhanced UX:
+  
+  - `gd` - Go to definition
+  - `gD` - Go to declaration
+  - `gi` - Go to implementation
+  - `gr` - Go to references
+  - `gt` - Go to type definition
+  
+  <Note>
+    These are handled by the Snacks plugin, not directly by LSP keymaps.
+  </Note>
+</Accordion>
+
+<Accordion title="Information">
+  <ParamField path="K" type="keymap">
+    **Hover documentation** - Shows symbol information in a floating window
+    
+    - Border: `rounded`
+    - Max height: 25 lines
+    - Max width: 120 characters
+  </ParamField>
+  
+  <ParamField path="<C-k>" type="keymap">
+    **Signature help** - Shows function signature (works in both normal and insert mode)
+    
+    - Border: `rounded`
+  </ParamField>
+</Accordion>
+
+<Accordion title="Code actions & refactoring">
+  <ParamField path="ga" type="keymap">
+    **Code action** - Shows available code actions (works in normal and visual mode)
+  </ParamField>
+  
+  <ParamField path="<leader>rn" type="keymap">
+    **Rename symbol** - Intelligently renames symbol across workspace
+  </ParamField>
+  
+  <Note>
+    `<leader>ca` is mapped to tiny-code-action plugin for enhanced code action UI.
+  </Note>
+</Accordion>
+
+<Accordion title="Diagnostics">
+  <ParamField path="[d" type="keymap">
+    **Previous diagnostic** - Jump to previous diagnostic in buffer
+  </ParamField>
+  
+  <ParamField path="]d" type="keymap">
+    **Next diagnostic** - Jump to next diagnostic in buffer
+  </ParamField>
+  
+  <ParamField path="<leader>cd" type="keymap">
+    **Show diagnostic** - Open floating window with diagnostic details
+  </ParamField>
+</Accordion>
+
+<Accordion title="Workspace management">
+  <ParamField path="<leader>wa" type="keymap">
+    **Add workspace folder** - Add a directory to the workspace
+  </ParamField>
+  
+  <ParamField path="<leader>wr" type="keymap">
+    **Remove workspace folder** - Remove a directory from the workspace
+  </ParamField>
+  
+  <ParamField path="<leader>wl" type="keymap">
+    **List workspace folders** - Print all workspace folders
+  </ParamField>
+</Accordion>
+
+<Accordion title="Inlay hints">
+  <ParamField path="<leader>ih" type="keymap">
+    **Toggle inlay hints** - Enable/disable inline type annotations
+  </ParamField>
+  
+  <Info>
+    Inlay hints are disabled by default. Press `<leader>ih` to toggle them on.
+  </Info>
+</Accordion>
+
+## Diagnostic configuration
+
+Diagnostics are configured globally (source:163-181):
+
+<Accordion title="Display settings">
+  <ParamField path="severity_sort" type="boolean" default="true">
+    Sorts diagnostics by severity (errors first, then warnings, info, hints).
+  </ParamField>
+  
+  <ParamField path="float.border" type="string" default="rounded">
+    Uses rounded borders for diagnostic floating windows.
+  </ParamField>
+  
+  <ParamField path="float.source" type="boolean" default="true">
+    Shows the diagnostic source (e.g., "eslint", "typescript") in floating windows.
+  </ParamField>
+  
+  <ParamField path="underline" type="boolean" default="true">
+    Underlines diagnostic regions in the buffer.
+  </ParamField>
+  
+  <ParamField path="update_in_insert" type="boolean" default="false">
+    Disables diagnostic updates while in insert mode for better performance.
+  </ParamField>
+  
+  <ParamField path="virtual_text" type="boolean" default="false">
+    Disabled because the `tiny-diagnostic` plugin provides better inline diagnostics.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Diagnostic signs">
+  Custom icons are displayed in the sign column:
+  
+  - Error: `󰅚 ` (red background in line numbers)
+  - Warning: `󰀪 ` (yellow background in line numbers)
+  - Info: `󰋽 `
+  - Hint: `󰌶 `
+  
+  ```lua
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = "󰅚 ",
+      [vim.diagnostic.severity.WARN] = "󰀪 ",
+      [vim.diagnostic.severity.INFO] = "󰋽 ",
+      [vim.diagnostic.severity.HINT] = "󰌶 ",
+    },
+    numhl = {
+      [vim.diagnostic.severity.ERROR] = "ErrorMsg",
+      [vim.diagnostic.severity.WARN] = "WarningMsg",
+    },
+  }
+  ```
+</Accordion>
+
+## Server-specific configurations
+
+Server-specific settings are defined in `after/lsp/*.lua` files:
+
+<Accordion title="lua_ls (Lua)">
+  Configuration file: `after/lsp/lua_ls.lua`
+  
+  <ParamField path="settings.Lua.diagnostics.globals" type="string[]" default='["vim"]'>
+    Recognizes `vim` as a global variable to avoid undefined warnings.
+  </ParamField>
+  
+  <ParamField path="settings.Lua.diagnostics.disable" type="string[]">
+    Disables: `inject-field`, `undefined-field`, `missing-fields`
+  </ParamField>
+  
+  <ParamField path="settings.Lua.runtime.version" type="string" default="LuaJIT">
+    Uses LuaJIT runtime (Neovim's Lua version).
+  </ParamField>
+  
+  <ParamField path="settings.Lua.workspace.library" type="table">
+    Includes Neovim runtime files for completion.
+  </ParamField>
+  
+  <ParamField path="settings.Lua.workspace.checkThirdParty" type="boolean" default="false">
+    Disables third-party library prompts.
+  </ParamField>
+  
+  <ParamField path="settings.Lua.telemetry.enable" type="boolean" default="false">
+    Disables telemetry.
+  </ParamField>
+</Accordion>
+
+<Accordion title="gopls (Go)">
+  Configuration file: `after/lsp/gopls.lua`
+  
+  **Code lenses** (mostly disabled to reduce CPU usage):
+  - `generate`, `gc_details`, `test`, `tidy`, `vendor`, `regenerate_cgo`, `upgrade_dependency`, `run_govulncheck` - All disabled
+  
+  **Inlay hints** (all enabled):
+  - Variable types, composite literal fields/types, constant values, function type parameters, parameter names, range variable types
+  
+  **Key settings**:
+  <ParamField path="settings.gopls.gofumpt" type="boolean" default="true">
+    Uses gofumpt for stricter formatting.
+  </ParamField>
+  
+  <ParamField path="settings.gopls.staticcheck" type="boolean" default="false">
+    Disabled to reduce CPU/memory usage. Use `<leader>ll` for linting.
+  </ParamField>
+  
+  <ParamField path="settings.gopls.diagnosticsDelay" type="string" default="1000ms">
+    Increases delay to reduce CPU spikes during typing.
+  </ParamField>
+  
+  <ParamField path="settings.gopls.semanticTokens" type="boolean" default="true">
+    Enables semantic highlighting.
+  </ParamField>
+</Accordion>
+
+<Accordion title="tsgo (TypeScript/JavaScript)">
+  Configuration file: `after/lsp/tsgo.lua`
+  
+  **Memory settings**:
+  <ParamField path="init_options.maxTsServerMemory" type="number" default="8192">
+    Allocates up to 8GB for the TypeScript server.
+  </ParamField>
+  
+  **Auto-imports**:
+  - `autoImports: true` - Automatic import suggestions
+  - `importModuleSpecifierPreference: "shortest"` - Uses shortest import paths
+  - `includePackageJsonAutoImports: "auto"` - Includes package.json imports
+  
+  **Inlay hints** (all enabled):
+  - Parameter names, types, variable types, property types, return types, enum values
+  
+  **Code lenses**:
+  - Implementation references on interfaces and classes
+  - Reference counts on all functions
+  
+  <Note>
+    Settings apply to both TypeScript and JavaScript files.
+  </Note>
+</Accordion>
+
+## LSP attach behavior
+
+When an LSP server attaches to a buffer (source:137-158):
+
+1. **Keymaps** are configured for that buffer
+2. **Omnifunc** is set to `vim.lsp.omnifunc` for `<C-x><C-o>` completion
+3. **Inlay hints** are disabled by default (toggle with `<leader>ih`)
+
+## LSP detach cleanup
+
+When an LSP server detaches (source:186-192):
+
+1. **References** are cleared from the buffer
+2. **Document highlight** autogroups are removed
+
+<Warning>
+  All language servers and tools must be installed globally. See the installation documentation for platform-specific instructions.
+</Warning>

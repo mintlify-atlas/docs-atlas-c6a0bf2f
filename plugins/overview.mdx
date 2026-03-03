@@ -1,0 +1,199 @@
+---
+title: Plugin architecture
+description: Overview of the plugin system, management with lazy.nvim, and organization structure
+---
+
+This Neovim configuration uses [lazy.nvim](https://github.com/folke/lazy.nvim) as its plugin manager, providing fast startup times, lazy loading capabilities, and a clean plugin architecture.
+
+## Plugin manager setup
+
+The plugin manager is bootstrapped automatically on first launch. The configuration lives in `lua/core/lazy.lua`:
+
+```lua lua/core/lazy.lua
+-- Bootstrap lazy.nvim package manager
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not (vim.uv or vim.loop).fs_stat(lazypath) then
+  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+  local out =
+    vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
+  if vim.v.shell_error ~= 0 then
+    vim.api.nvim_echo({
+      { "Failed to clone lazy.nvim:\n", "ErrorMsg" },
+      { out, "WarningMsg" },
+      { "\nPress any key to exit..." },
+    }, true, {})
+    vim.fn.getchar()
+    os.exit(1)
+  end
+end
+vim.opt.rtp:prepend(lazypath)
+```
+
+<Info>If lazy.nvim is not installed, it will be automatically cloned from GitHub on first startup.</Info>
+
+## Configuration structure
+
+Plugins are organized into modular files and automatically imported:
+
+```lua lua/core/lazy.lua
+require("lazy").setup({
+  spec = {
+    { import = "plugins" },
+    { import = "plugins.languages" },
+    { import = "plugins.lsp" },
+  },
+  -- ... other options
+})
+```
+
+<CardGroup cols={3}>
+  <Card title="Core plugins" icon="puzzle-piece">
+    Main plugin configurations in `lua/plugins/*.lua`
+  </Card>
+  <Card title="Language-specific" icon="code">
+    Language support in `lua/plugins/languages/*.lua`
+  </Card>
+  <Card title="LSP plugins" icon="server">
+    LSP configurations in `lua/plugins/lsp/*.lua`
+  </Card>
+</CardGroup>
+
+## Lazy.nvim features
+
+### UI customization
+
+```lua lua/core/lazy.lua
+ui = {
+  border = "rounded",
+  backdrop = 80,
+  title_pos = "left",
+}
+```
+
+### Automatic updates
+
+Plugins are automatically checked for updates every 10 hours:
+
+```lua lua/core/lazy.lua
+checker = {
+  enabled = true,
+  notify = false,
+  frequency = 360, -- check for updates every 10 hours
+  check_pinned = true,
+}
+```
+
+### Performance optimization
+
+Several built-in plugins are disabled to improve performance:
+
+```lua lua/core/lazy.lua
+performance = {
+  rtp = {
+    disabled_plugins = {
+      "gzip",
+      "tarPlugin",
+      "tohtml",
+      "tutor",
+      "zipPlugin",
+    },
+  },
+}
+```
+
+## Plugin categories
+
+The configuration includes plugins for:
+
+<CardGroup cols={2}>
+  <Card title="Completions" icon="sparkles" href="/plugins/completions">
+    Blink.cmp for intelligent code completion
+  </Card>
+  <Card title="Git integration" icon="code-branch" href="/plugins/git">
+    Gitsigns, Neogit, and CodeDiff for version control
+  </Card>
+  <Card title="Snacks.nvim" icon="cookie" href="/plugins/snacks">
+    Multi-purpose plugin for pickers, explorer, and utilities
+  </Card>
+  <Card title="Treesitter" icon="tree" href="/plugins/treesitter">
+    Syntax highlighting and code understanding
+  </Card>
+  <Card title="UI enhancements" icon="palette" href="/plugins/ui-enhancements">
+    Statusline, tabline, and visual helpers
+  </Card>
+  <Card title="Editing tools" icon="pen-to-square" href="/plugins/editing">
+    Autopairs, comments, and motion plugins
+  </Card>
+  <Card title="Productivity" icon="list-check" href="/plugins/productivity">
+    TODO comments, timers, and clipboard management
+  </Card>
+</CardGroup>
+
+## Managing plugins
+
+### Common commands
+
+<Accordion title="View installed plugins">
+  ```vim
+  :Lazy
+  ```
+  Opens the lazy.nvim UI showing all installed plugins, their status, and available updates.
+</Accordion>
+
+<Accordion title="Install/update plugins">
+  ```vim
+  :Lazy sync
+  ```
+  Installs missing plugins and updates existing ones.
+</Accordion>
+
+<Accordion title="Clean unused plugins">
+  ```vim
+  :Lazy clean
+  ```
+  Removes plugins that are no longer in the configuration.
+</Accordion>
+
+<Accordion title="Update specific plugin">
+  ```vim
+  :Lazy update <plugin-name>
+  ```
+  Updates a single plugin by name.
+</Accordion>
+
+### Lock file
+
+Plugin versions are tracked in `lazy-lock.json` for reproducible installations:
+
+```json lazy-lock.json
+{
+  "blink.cmp": { "branch": "main", "commit": "4b18c32adef2898f95cdef6192cbd5796c1a332d" },
+  "snacks.nvim": { "branch": "main", "commit": "9912042fc8bca2209105526ac7534e9a0c2071b2" },
+  "nvim-treesitter": { "branch": "main", "commit": "cb2cb74f3c3cbbcc17e79cada2060165d616d849" }
+}
+```
+
+<Note>The lock file ensures all collaborators use the same plugin versions. Commit this file to version control.</Note>
+
+## Development mode
+
+For local plugin development:
+
+```lua lua/core/lazy.lua
+dev = {
+  path = "~/myCodes",
+}
+```
+
+Plugins in `~/myCodes` are automatically detected and used in development mode.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Completion setup" icon="sparkles" href="/plugins/completions">
+    Configure Blink.cmp for intelligent completions
+  </Card>
+  <Card title="Git workflow" icon="code-branch" href="/plugins/git">
+    Learn the Git integration features
+  </Card>
+</CardGroup>

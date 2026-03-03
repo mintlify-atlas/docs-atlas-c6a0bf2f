@@ -1,0 +1,469 @@
+---
+title: UI plugins
+description: Statusline, tabline, and visual enhancement plugins for an improved editing experience
+---
+
+This configuration includes comprehensive UI enhancements through statusline, tabline, and various visual helper plugins.
+
+## Statusline (Lualine)
+
+A fast and highly customizable statusline powered by [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim).
+
+### Configuration
+
+```lua lua/plugins/statusline.lua
+{
+  "nvim-lualine/lualine.nvim",
+  dependencies = { 
+    "nvim-mini/mini.nvim", 
+    "lewis6991/gitsigns.nvim", 
+    "sainnhe/gruvbox-material" 
+  },
+  opts = {
+    options = {
+      theme = "gruvbox-material",
+      section_separators = { left = "", right = "" },
+      component_separators = { left = "", right = "" },
+      icons_enabled = true,
+    },
+  },
+}
+```
+
+### Sections
+
+<CardGroup cols={3}>
+  <Card title="Left" icon="align-left">
+    Mode indicator and git branch
+  </Card>
+  <Card title="Center" icon="align-center">
+    Relative file path
+  </Card>
+  <Card title="Right" icon="align-right">
+    Filetype, search count, and cursor position
+  </Card>
+</CardGroup>
+
+### Section A: Mode
+
+```lua lua/plugins/statusline.lua
+lualine_a = { "mode" }
+```
+
+Displays current Neovim mode (NORMAL, INSERT, VISUAL, etc.).
+
+### Section B: Git status
+
+```lua lua/plugins/statusline.lua
+lualine_b = {
+  {
+    "branch",
+    icon = "",
+  },
+  {
+    "diff",
+    colored = true,
+    symbols = { added = " ", modified = " ", removed = " " },
+    source = function()
+      local gitsigns = vim.b.gitsigns_status_dict
+      if gitsigns then
+        return {
+          added = gitsigns.added,
+          modified = gitsigns.changed,
+          removed = gitsigns.removed,
+        }
+      end
+    end,
+  },
+}
+```
+
+<Info>Git diff counts are pulled directly from Gitsigns for accurate, real-time statistics.</Info>
+
+### Section C: File path
+
+```lua lua/plugins/statusline.lua
+lualine_c = { { "filename", path = 1 } }
+```
+
+Shows relative path to current file.
+
+### Section X: File type
+
+```lua lua/plugins/statusline.lua
+lualine_x = { "filetype" }
+```
+
+### Section Y: Dynamic LSP/Search info
+
+Intelligently switches between search count and LSP status:
+
+```lua lua/plugins/statusline.lua
+lualine_y = {
+  {
+    function()
+      -- Show search count when searching
+      if vim.v.hlsearch == 1 and vim.fn.getreg("/") ~= "" then
+        local ok, result = pcall(vim.fn.searchcount, { maxcount = 999, timeout = 100 })
+        if ok and result and result.total > 0 then
+          local current = result.current
+          local total = result.total
+          
+          if result.incomplete == 1 then
+            return string.format(" ?/%d", total)
+          elseif result.incomplete == 2 then
+            return string.format(" %d/>%d", current, total)
+          else
+            return string.format(" %d/%d", current, total)
+          end
+        end
+      end
+      
+      -- Show LSP name when no search is active
+      local clients = vim.lsp.get_clients({ bufnr = 0 })
+      clients = vim.tbl_filter(function(client)
+        return client.name ~= "copilot"
+      end, clients)
+      if #clients == 0 then
+        return ""
+      end
+      
+      local lsp_count = #clients
+      if lsp_count == 1 then
+        return " " .. clients[1].name
+      else
+        return " " .. clients[1].name .. " (" .. lsp_count .. ")"
+      end
+    end,
+    color = function()
+      -- Orange for search, default for LSP
+      if vim.v.hlsearch == 1 and vim.fn.getreg("/") ~= "" then
+        return { fg = "#ff9e64" }
+      else
+        return nil
+      end
+    end,
+  },
+}
+```
+
+<Tabs>
+  <Tab title="Search mode">
+    When searching, shows: ` 3/15` (match 3 of 15)
+    - Orange color for visibility
+    - Shows incomplete results with `?` or `>`
+  </Tab>
+  <Tab title="LSP mode">
+    When not searching, shows: ` tsserver` or ` gopls (2)`
+    - Lists primary LSP server
+    - Shows count if multiple servers attached
+  </Tab>
+</Tabs>
+
+### Section Z: Position
+
+```lua lua/plugins/statusline.lua
+lualine_z = { "location", "spelunk" }
+```
+
+- **location**: Line and column number
+- **spelunk**: Additional navigation info (if available)
+
+## Tabline (Barbar)
+
+Bufferline with tabs for easy buffer navigation:
+
+```lua lua/plugins/tabline.lua
+{
+  "romgrk/barbar.nvim",
+  version = "^1.0.0",
+  dependencies = { "nvim-mini/mini.nvim" },
+}
+```
+
+### Buffer navigation
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<A-,>` | Previous buffer | Move to previous buffer |
+| `<A-.>` | Next buffer | Move to next buffer |
+| `<A-<>` | Move left | Reorder buffer left |
+| `<A->>` | Move right | Reorder buffer right |
+| `<A-c>` | Close buffer | Close current buffer |
+| `<A-p>` | Pin buffer | Pin/unpin buffer |
+
+### Jump to buffer
+
+```lua lua/plugins/tabline.lua
+map("n", "<leader>1", "<Cmd>BufferGoto 1<CR>")
+map("n", "<leader>2", "<Cmd>BufferGoto 2<CR>")
+-- ... up to <leader>9
+map("n", "<leader>0", "<Cmd>BufferLast<CR>")
+```
+
+Quickly jump to buffer by position with `<leader>1` through `<leader>9`.
+
+### Buffer picking
+
+```lua lua/plugins/tabline.lua
+map("n", "<C-p>", "<Cmd>BufferPick<CR>")
+map("n", "<C-s-p>", "<Cmd>BufferPickDelete<CR>")
+```
+
+- `<C-p>`: Magic buffer picking mode (shows letters for each buffer)
+- `<C-s-p>`: Pick buffer to delete
+
+### Sorting buffers
+
+| Key | Sort by | Description |
+|-----|---------|-------------|
+| `<Space>bb` | Buffer number | Sort by buffer ID |
+| `<Space>bn` | Name | Sort alphabetically |
+| `<Space>bd` | Directory | Sort by directory |
+| `<Space>bl` | Language | Sort by filetype |
+| `<Space>bw` | Window number | Sort by window |
+
+### Configuration
+
+```lua lua/plugins/tabline.lua
+opts = {
+  animation = true,
+  tabpages = true,
+  focus_on_close = "left",
+  hide = { extensions = true, inactive = false },
+  icons = {
+    buffer_index = true,
+    button = "",
+    diagnostics = {
+      [vim.diagnostic.severity.ERROR] = { enabled = true, icon = " " },
+      [vim.diagnostic.severity.WARN] = { enabled = true, icon = " " },
+    },
+    modified = { button = "●" },
+    pinned = { button = "", filename = true },
+  },
+  maximum_length = 25,
+}
+```
+
+<CardGroup cols={2}>
+  <Card title="Animations" icon="wand-magic-sparkles">
+    Smooth transitions when switching buffers
+  </Card>
+  <Card title="Diagnostics" icon="triangle-exclamation">
+    Shows error and warning counts in tabs
+  </Card>
+  <Card title="Pin support" icon="thumbtack">
+    Pin important buffers to prevent closing
+  </Card>
+  <Card title="Buffer indices" icon="hashtag">
+    Shows numbers for quick jumping
+  </Card>
+</CardGroup>
+
+## Which-key
+
+Displays popup with available keybindings:
+
+```lua lua/plugins/ui.lua
+{
+  "folke/which-key.nvim",
+  event = "VeryLazy",
+  opts = {
+    delay = 1000, -- ms before popup shows
+  },
+}
+```
+
+### Usage
+
+- Type any key sequence and wait 1 second
+- Which-key shows all available completions
+- Example: Press `<leader>` and wait to see all leader mappings
+
+### Buffer-local keymaps
+
+```lua
+<leader>?
+```
+
+Shows keymaps specific to current buffer.
+
+## Color highlighter
+
+Highlights color codes inline:
+
+```lua lua/plugins/ui.lua
+{
+  "norcalli/nvim-colorizer.lua",
+  event = "VeryLazy",
+  config = function()
+    require("colorizer").setup({
+      "*",
+      css = { css = true },
+      scss = { css = true },
+      html = { css = true },
+      javascript = { css = true },
+      javascriptreact = { css = true },
+      typescript = { css = true },
+      typescriptreact = { css = true },
+    }, {
+      RGB = true,      -- #RGB
+      RRGGBB = true,   -- #RRGGBB
+      RRGGBBAA = true, -- #RRGGBBAA
+      rgb_fn = true,   -- rgb(), rgba()
+      hsl_fn = true,   -- hsl(), hsla()
+      css = true,      -- All CSS features
+      mode = "background",
+    })
+  end,
+}
+```
+
+### Supported formats
+
+<CardGroup cols={3}>
+  <Card title="Hex colors">
+    `#RGB`, `#RRGGBB`, `#RRGGBBAA`
+  </Card>
+  <Card title="CSS functions">
+    `rgb()`, `rgba()`, `hsl()`, `hsla()`
+  </Card>
+  <Card title="Tailwind">
+    Tailwind color classes in JSX/TSX
+  </Card>
+</CardGroup>
+
+## Comfy line numbers
+
+Enhanced line numbers with automatic relative/absolute switching:
+
+```lua lua/plugins/ui.lua
+{
+  "snehilshah/comfy-line-numbers.nvim",
+  opts = {
+    up_key = "k",
+    down_key = "j",
+    hidden_file_types = { "undotree" },
+    hidden_buffer_types = { "terminal", "nofile" },
+    hide_in_insert_mode = true,
+  },
+}
+```
+
+<Info>Line numbers automatically switch to absolute in insert mode and relative in normal mode.</Info>
+
+## Visual whitespace
+
+Shows whitespace characters in visual mode:
+
+```lua lua/plugins/ui.lua
+{
+  "mcauley-penney/visual-whitespace.nvim",
+  event = "ModeChanged *:[vV\22]",
+  opts = {
+    list_chars = {
+      space = "·",
+      tab = " ",
+      nbsp = "0 ",
+      lead = "‹",
+      trail = "›",
+    },
+    fileformat_chars = {
+      unix = " 1 ",
+      mac = " 1 ",
+      dos = " 1 ",
+    },
+  },
+}
+```
+
+### Toggle
+
+```lua
+<leader>tw
+```
+
+Toggle visual whitespace display.
+
+## UFO folding
+
+Improved code folding with LSP and Treesitter support:
+
+```lua lua/plugins/ui.lua
+{
+  "kevinhwang91/nvim-ufo",
+  dependencies = { "kevinhwang91/promise-async" },
+  event = "BufReadPost",
+  config = true,
+}
+```
+
+<CardGroup cols={2}>
+  <Card title="LSP folding" icon="server">
+    Uses LSP for accurate fold ranges
+  </Card>
+  <Card title="Treesitter fallback" icon="tree">
+    Falls back to Treesitter when LSP unavailable
+  </Card>
+  <Card title="Preview" icon="eye">
+    Hover over folds to preview content
+  </Card>
+  <Card title="Performance" icon="bolt">
+    Efficient folding for large files
+  </Card>
+</CardGroup>
+
+### Default fold keybindings
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `za` | Toggle fold | Open/close fold under cursor |
+| `zA` | Toggle all | Toggle all nested folds |
+| `zc` | Close fold | Close fold under cursor |
+| `zC` | Close all | Close all nested folds |
+| `zo` | Open fold | Open fold under cursor |
+| `zO` | Open all | Open all nested folds |
+| `zM` | Close all folds | Close every fold in buffer |
+| `zR` | Open all folds | Open every fold in buffer |
+| `zj` | Next fold | Jump to next fold |
+| `zk` | Previous fold | Jump to previous fold |
+
+## Additional UI toggles
+
+Provided by Snacks.nvim:
+
+| Key | Toggle | Description |
+|-----|--------|-------------|
+| `<leader>ul` | Line numbers | Toggle line numbers |
+| `<leader>uL` | Relative numbers | Toggle relative line numbers |
+| `<leader>uw` | Wrap | Toggle line wrapping |
+| `<leader>us` | Spelling | Toggle spell check |
+| `<leader>uc` | Conceal | Toggle conceallevel |
+
+See [Snacks.nvim documentation](/plugins/snacks) for complete list.
+
+## Theme integration
+
+All UI components use the gruvbox-material theme for consistency:
+
+- **Lualine**: `theme = "gruvbox-material"`
+- **Barbar**: Inherits from colorscheme
+- **Which-key**: Inherits from colorscheme
+- **UFO**: Custom fold highlighting
+
+## Performance considerations
+
+<CardGroup cols={2}>
+  <Card title="Lazy loading" icon="clock">
+    Most UI plugins load on VeryLazy event
+  </Card>
+  <Card title="Efficient updates" icon="arrows-rotate">
+    Statusline updates only on relevant events
+  </Card>
+  <Card title="Conditional features" icon="filter">
+    Some features disabled in specific contexts (terminal, large files)
+  </Card>
+  <Card title="Caching" icon="database">
+    Git status and LSP info cached to reduce recomputation
+  </Card>
+</CardGroup>

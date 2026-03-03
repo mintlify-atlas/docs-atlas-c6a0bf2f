@@ -1,0 +1,256 @@
+---
+title: Blink.cmp configuration
+description: Advanced completion engine with snippet and LSP integration
+---
+
+## Overview
+
+[Blink.cmp](https://github.com/saghen/blink.cmp) is a modern completion plugin with native snippet support, fuzzy matching, and intelligent source prioritization.
+
+**Configuration file:** `lua/plugins/completions.lua:2`
+
+## Dependencies
+
+- `folke/lazydev.nvim` - Lua development completion
+- `nvim-mini/mini.nvim` - Mini.nvim utilities
+
+## Keymap configuration
+
+<Accordion title="Navigation keymaps">
+  <ParamField path="keymap.preset" type="string" default="super-tab">
+    Uses the "super-tab" preset for Tab/S-Tab completion navigation.
+  </ParamField>
+  
+  <ParamField path="keymap.ctrl_j" type="string[]" default='["select_next"]'>
+    Select next completion item with Ctrl+j.
+  </ParamField>
+  
+  <ParamField path="keymap.ctrl_k" type="string[]" default='["select_prev"]'>
+    Select previous completion item with Ctrl+k.
+  </ParamField>
+</Accordion>
+
+## Appearance settings
+
+<Accordion title="Visual configuration">
+  <ParamField path="appearance.use_nvim_cmp_as_default" type="boolean" default="false">
+    Uses Blink.cmp's native appearance instead of nvim-cmp compatibility mode.
+  </ParamField>
+  
+  <ParamField path="appearance.nerd_font_variant" type="string" default="mono">
+    Uses monospaced Nerd Font icons for consistent alignment.
+  </ParamField>
+</Accordion>
+
+## Completion behavior
+
+<Accordion title="Auto-brackets">
+  <ParamField path="completion.accept.auto_brackets.enabled" type="boolean" default="true">
+    Automatically inserts brackets `()` when completing functions and methods.
+  </ParamField>
+  
+  <Info>
+    When you complete a function like `myFunction`, it will automatically insert `myFunction()` with the cursor positioned inside the parentheses.
+  </Info>
+</Accordion>
+
+<Accordion title="Completion menu">
+  <ParamField path="completion.menu.auto_show" type="boolean" default="true">
+    Automatically shows the completion menu while typing.
+  </ParamField>
+  
+  <ParamField path="completion.menu.border" type="string" default="rounded">
+    Uses rounded borders for the completion menu.
+  </ParamField>
+  
+  <ParamField path="completion.menu.scrollbar" type="boolean" default="false">
+    Disables the scrollbar in the completion menu.
+  </ParamField>
+  
+  <ParamField path="completion.menu.scrolloff" type="number" default="1">
+    Minimum number of items to keep visible above/below cursor.
+  </ParamField>
+  
+  <ParamField path="completion.menu.draw.padding" type="number" default="1">
+    Horizontal padding inside the menu.
+  </ParamField>
+  
+  <ParamField path="completion.menu.draw.gap" type="number" default="1">
+    Gap between columns in the menu.
+  </ParamField>
+</Accordion>
+
+### Menu columns
+
+The completion menu displays four columns:
+
+1. **kind_icon** - Icon representing the completion type (function, variable, etc.)
+2. **label** + **label_description** - The completion text and additional context
+3. **kind** - Type name (Function, Variable, etc.)
+4. **source_name** - Source provider (LSP, Buffer, etc.)
+
+<Accordion title="Ghost text">
+  <ParamField path="completion.ghost_text.enabled" type="boolean" default="true">
+    Shows inline preview of the selected completion.
+  </ParamField>
+  
+  <ParamField path="completion.ghost_text.show_with_menu" type="boolean" default="false">
+    Only shows ghost text when menu is closed.
+  </ParamField>
+  
+  <ParamField path="completion.ghost_text.show_without_selection" type="boolean" default="false">
+    Only shows ghost text when an item is selected.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Documentation window">
+  <ParamField path="completion.documentation.auto_show" type="boolean" default="true">
+    Automatically shows documentation for the selected item.
+  </ParamField>
+  
+  <ParamField path="completion.documentation.auto_show_delay_ms" type="number" default="200">
+    Delay in milliseconds before showing documentation.
+  </ParamField>
+  
+  <ParamField path="completion.documentation.treesitter_highlighting" type="boolean" default="true">
+    Enables syntax highlighting in documentation using Tree-sitter.
+  </ParamField>
+  
+  <ParamField path="completion.documentation.window.border" type="string" default="rounded">
+    Border style for the documentation window.
+  </ParamField>
+  
+  <ParamField path="completion.documentation.window.scrollbar" type="boolean" default="true">
+    Shows a scrollbar in the documentation window.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Trigger settings">
+  <ParamField path="completion.trigger.prefetch_on_insert" type="boolean" default="false">
+    Disables prefetching completions when entering insert mode for better performance.
+  </ParamField>
+  
+  <ParamField path="completion.trigger.show_in_snippet" type="boolean" default="true">
+    Shows completions while navigating snippet placeholders.
+  </ParamField>
+  
+  <ParamField path="completion.trigger.show_on_backspace_in_keyword" type="boolean" default="false">
+    Disables showing completions when backspacing in a keyword.
+  </ParamField>
+</Accordion>
+
+<Accordion title="List behavior">
+  <ParamField path="completion.list.selection.preselect" type="boolean" default="true">
+    Automatically preselects the first completion item.
+  </ParamField>
+  
+  <ParamField path="completion.list.selection.auto_insert" type="boolean" default="false">
+    Prevents automatically inserting completion preview - requires explicit confirmation.
+  </ParamField>
+  
+  <Warning>
+    `auto_insert` is disabled to prevent unwanted text insertion. You must press Tab or Enter to accept a completion.
+  </Warning>
+</Accordion>
+
+## Command-line completion
+
+<Accordion title="Cmdline settings">
+  <ParamField path="cmdline.enabled" type="boolean" default="false">
+    Disabled because `mini.cmdline` is used instead, which provides better previews.
+  </ParamField>
+  
+  <Note>
+    The configuration uses `mini.cmdline` for command-line completion with enhanced preview capabilities.
+  </Note>
+</Accordion>
+
+## Completion sources
+
+<Accordion title="Default sources">
+  The following sources are enabled by default (in priority order):
+  
+  1. **lazydev** - Lua development for Neovim config (score offset: +100)
+  2. **lsp** - Language Server Protocol completions
+  3. **path** - File system path completions
+  4. **snippets** - Code snippets
+  5. **buffer** - Words from open buffers
+</Accordion>
+
+<Accordion title="Filetype-specific sources">
+  <ParamField path="sources.per_filetype.sql" type="string[]">
+    SQL files use: `dadbod`, `snippets`, `buffer`
+  </ParamField>
+  
+  <ParamField path="sources.per_filetype.mysql" type="string[]">
+    MySQL files use: `dadbod`, `snippets`, `buffer`
+  </ParamField>
+  
+  <ParamField path="sources.per_filetype.plpgsql" type="string[]">
+    PostgreSQL files use: `dadbod`, `snippets`, `buffer`
+  </ParamField>
+</Accordion>
+
+<Accordion title="Source providers">
+  <ParamField path="sources.providers.lazydev" type="object">
+    **LazyDev provider** for Lua development with +100 score offset (highest priority).
+    
+    Module: `lazydev.integrations.blink`
+  </ParamField>
+  
+  <ParamField path="sources.providers.dadbod" type="object">
+    **Database completion** via vim-dadbod integration.
+    
+    Module: `vim_dadbod_completion.blink`
+  </ParamField>
+  
+  <ParamField path="sources.providers.snippets" type="object">
+    **Snippet provider** that searches `~/.config/nvim/after/snippets` for custom snippets.
+  </ParamField>
+  
+  <ParamField path="sources.providers.lsp" type="object">
+    **LSP provider** with special configuration for markdown_oxide.
+    
+    Custom keyword pattern for Markdown: `[\(\k\| \\/\|#\)\+]`
+  </ParamField>
+  
+  <ParamField path="sources.providers.cmdline.min_keyword_length" type="number" default="2">
+    Requires at least 2 characters before showing cmdline completions.
+  </ParamField>
+</Accordion>
+
+## Fuzzy matching
+
+<Accordion title="Implementation">
+  <ParamField path="fuzzy.implementation" type="string" default="prefer_rust_with_warning">
+    Uses Rust-based fuzzy matching for better performance, with a warning if the binary isn't available.
+  </ParamField>
+  
+  <Info>
+    The Rust implementation provides significantly faster fuzzy matching, especially for large completion lists.
+  </Info>
+</Accordion>
+
+## Signature help
+
+<Accordion title="Function signatures">
+  <ParamField path="signature.enabled" type="boolean" default="true">
+    Shows function signatures while typing function calls.
+  </ParamField>
+  
+  <ParamField path="signature.window.show_documentation" type="boolean" default="true">
+    Displays documentation in the signature help window.
+  </ParamField>
+  
+  <ParamField path="signature.window.border" type="string" default="rounded">
+    Uses rounded borders for signature help windows.
+  </ParamField>
+</Accordion>
+
+## Version
+
+The configuration uses version `1.*` of Blink.cmp, which ensures compatibility with the 1.x release series while receiving bug fixes and minor updates.
+
+<Note>
+  Blink.cmp integrates seamlessly with LSP servers configured in `lua/plugins/lsp/init.lua` and automatically merges LSP capabilities.
+</Note>

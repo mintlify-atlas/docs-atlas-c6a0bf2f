@@ -1,0 +1,400 @@
+---
+title: Installation
+description: Install the Neovim configuration and all required dependencies
+---
+
+## Prerequisites
+
+Before installing this configuration, ensure you have the following:
+
+<Steps>
+  <Step title="Neovim 0.11+">
+    This configuration uses native LSP features available in Neovim 0.11 and later.
+    
+    ```bash
+    # Check your version
+    nvim --version
+    ```
+    
+    Install the latest stable version from [neovim.io](https://neovim.io/) or use your package manager:
+    
+    <CodeGroup>
+    ```bash macOS
+    brew install neovim
+    ```
+    
+    ```bash Ubuntu/Debian
+    sudo apt install neovim
+    ```
+    
+    ```bash Build from source
+    git clone https://github.com/neovim/neovim
+    cd neovim
+    make CMAKE_BUILD_TYPE=Release
+    sudo make install
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Git">
+    Required for lazy.nvim plugin manager and version control features.
+    
+    ```bash
+    git --version
+    ```
+  </Step>
+  
+  <Step title="Node.js and npm">
+    Required for many language servers and tools.
+    
+    ```bash
+    node --version
+    npm --version
+    ```
+  </Step>
+  
+  <Step title="Ripgrep">
+    Required for fast searching with grug-far and telescope.
+    
+    <CodeGroup>
+    ```bash macOS
+    brew install ripgrep
+    ```
+    
+    ```bash Ubuntu/Debian
+    sudo apt install ripgrep
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Treesitter CLI">
+    Required for treesitter parser compilation.
+    
+    ```bash
+    npm install -g tree-sitter-cli
+    ```
+  </Step>
+</Steps>
+
+## Install the configuration
+
+<Warning>
+  Backup your existing Neovim configuration before proceeding. This will overwrite any existing config.
+</Warning>
+
+<Steps>
+  <Step title="Backup existing configuration">
+    ```bash
+    # Backup your current config
+    mv ~/.config/nvim ~/.config/nvim.backup
+    mv ~/.local/share/nvim ~/.local/share/nvim.backup
+    mv ~/.local/state/nvim ~/.local/state/nvim.backup
+    ```
+  </Step>
+  
+  <Step title="Clone the configuration">
+    ```bash
+    git clone <your-repo-url> ~/.config/nvim
+    ```
+  </Step>
+  
+  <Step title="First launch">
+    Launch Neovim to trigger lazy.nvim bootstrap and plugin installation:
+    
+    ```bash
+    nvim
+    ```
+    
+    <Info>
+      On first launch, lazy.nvim will clone itself and install all plugins. This may take a few minutes.
+    </Info>
+    
+    The bootstrap process will:
+    - Clone lazy.nvim to `~/.local/share/nvim/lazy/lazy.nvim`
+    - Install all plugins from `lua/plugins/`
+    - Compile treesitter parsers
+  </Step>
+</Steps>
+
+## Install language servers
+
+Language servers provide IntelliSense, diagnostics, and code actions. Install only the ones you need:
+
+### Quick install (all languages)
+
+<Tabs>
+  <Tab title="macOS">
+    ```bash
+    # Homebrew packages
+    brew install \
+      lua-language-server \
+      llvm \
+      golangci-lint \
+      shellcheck
+    
+    # npm packages
+    npm install -g \
+      typescript-language-server typescript \
+      bash-language-server \
+      vscode-langservers-extracted \
+      yaml-language-server \
+      dockerfile-language-server-nodejs \
+      @tailwindcss/language-server \
+      @olrtg/emmet-language-server
+    
+    # Go packages
+    go install golang.org/x/tools/gopls@latest
+    
+    # Cargo packages
+    cargo install --locked markdown-oxide
+    cargo install --locked harper-ls
+    ```
+  </Tab>
+  
+  <Tab title="Linux">
+    ```bash
+    # System packages
+    sudo apt update && sudo apt install -y \
+      clangd \
+      shellcheck
+    
+    # npm packages (same as macOS)
+    npm install -g \
+      typescript-language-server typescript \
+      bash-language-server \
+      vscode-langservers-extracted \
+      yaml-language-server \
+      dockerfile-language-server-nodejs \
+      @tailwindcss/language-server \
+      @olrtg/emmet-language-server
+    
+    # Go packages
+    go install golang.org/x/tools/gopls@latest
+    
+    # Cargo packages
+    cargo install --locked markdown-oxide
+    cargo install --locked harper-ls
+    
+    # lua-language-server (manual install)
+    # Download from: https://github.com/LuaLS/lua-language-server/releases
+    ```
+  </Tab>
+</Tabs>
+
+### Individual language servers
+
+<CardGroup cols={2}>
+  <Card title="Lua" icon="code">
+    ```bash
+    brew install lua-language-server
+    # or download from GitHub releases
+    ```
+  </Card>
+  
+  <Card title="Go" icon="golang">
+    ```bash
+    go install golang.org/x/tools/gopls@latest
+    ```
+  </Card>
+  
+  <Card title="TypeScript/JavaScript" icon="js">
+    ```bash
+    npm install -g typescript-language-server typescript
+    ```
+  </Card>
+  
+  <Card title="C/C++" icon="c">
+    ```bash
+    brew install llvm  # includes clangd
+    # or: sudo apt install clangd
+    ```
+  </Card>
+</CardGroup>
+
+## Install formatters
+
+Formatters are used by conform.nvim for automatic code formatting:
+
+<Tabs>
+  <Tab title="npm">
+    ```bash
+    npm install -g \
+      prettier \
+      @biomejs/biome \
+      markdownlint-cli2
+    ```
+  </Tab>
+  
+  <Tab title="Homebrew">
+    ```bash
+    brew install \
+      stylua \
+      shfmt \
+      clang-format \
+      dockerfmt
+    ```
+  </Tab>
+  
+  <Tab title="Go">
+    ```bash
+    go install golang.org/x/tools/cmd/goimports@latest
+    go install mvdan.cc/gofumpt@latest
+    go install mvdan.cc/sh/v3/cmd/shfmt@latest
+    go install github.com/google/yamlfmt/cmd/yamlfmt@latest
+    ```
+  </Tab>
+  
+  <Tab title="Cargo">
+    ```bash
+    cargo install stylua
+    cargo install --locked tombi-cli
+    ```
+  </Tab>
+</Tabs>
+
+## Install linters
+
+Linters are used by nvim-lint for code analysis (triggered with `<leader>ll`):
+
+<Tabs>
+  <Tab title="npm">
+    ```bash
+    npm install -g \
+      eslint_d \
+      jsonlint \
+      htmlhint \
+      stylelint \
+      markdownlint-cli2
+    ```
+  </Tab>
+  
+  <Tab title="Homebrew">
+    ```bash
+    brew install \
+      luacheck \
+      golangci-lint \
+      shellcheck \
+      cppcheck \
+      hadolint \
+      yamllint \
+      bufbuild/buf/buf
+    ```
+  </Tab>
+  
+  <Tab title="pip">
+    ```bash
+    pip install --user yamllint
+    ```
+  </Tab>
+  
+  <Tab title="Cargo">
+    ```bash
+    cargo install --locked tombi-cli
+    ```
+  </Tab>
+</Tabs>
+
+## Verify installation
+
+Check that all tools are available in your PATH:
+
+```bash
+# Language servers
+lua-language-server --version
+gopls version
+typescript-language-server --version
+clangd --version
+
+# Formatters
+stylua --version
+prettier --version
+biome --version
+gofumpt --version
+
+# Linters
+eslint_d --version
+luacheck --version
+golangci-lint --version
+shellcheck --version
+```
+
+<Info>
+  Not all tools need to be installed. Only install the ones for languages you actively use.
+</Info>
+
+## System configuration
+
+This configuration is tested on:
+
+```yaml
+OS: Linux (WSL)
+Shell: zsh with oh-my-zsh, theme oh-my-posh
+Package Managers:
+  - Homebrew (preferred)
+  - apt (fallback)
+```
+
+### Optional: Database CLI clients
+
+If you plan to use vim-dadbod for database work:
+
+```bash
+brew install postgresql mysql-client sqlite mongosh redis
+```
+
+Or on Linux:
+
+```bash
+sudo apt install postgresql-client mysql-client sqlite3 redis-tools
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Plugins not installing">
+    If plugins fail to install on first launch:
+    
+    1. Check your internet connection
+    2. Try running `:Lazy sync` inside Neovim
+    3. Check `:Lazy log` for error messages
+    4. Ensure git is properly configured
+  </Accordion>
+  
+  <Accordion title="LSP not working">
+    If language servers aren't starting:
+    
+    1. Verify the language server is installed: `which lua-language-server`
+    2. Check LSP logs: `:LspLog`
+    3. Restart LSP: `:LspRestart`
+    4. Check if the server is configured in `lua/plugins/lsp/init.lua`
+  </Accordion>
+  
+  <Accordion title="Treesitter errors">
+    If treesitter parsers fail to compile:
+    
+    1. Install a C compiler (gcc or clang)
+    2. Install treesitter CLI: `npm install -g tree-sitter-cli`
+    3. Manually install parsers: `:TSInstall lua vim vimdoc`
+    4. Check `:checkhealth nvim-treesitter`
+  </Accordion>
+  
+  <Accordion title="Colors look wrong">
+    If colors aren't displaying correctly:
+    
+    1. Ensure your terminal supports true color
+    2. Set `COLORTERM=truecolor` in your shell profile
+    3. Try different terminal emulators (kitty, wezterm, alacritty)
+    4. Check `:checkhealth` for terminal issues
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Learn the essential keybindings and workflows
+  </Card>
+  <Card title="Customization" icon="sliders" href="/customization/adding-plugins">
+    Customize the configuration to your preferences
+  </Card>
+</CardGroup>

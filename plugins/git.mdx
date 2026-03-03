@@ -1,0 +1,375 @@
+---
+title: Git integration
+description: Comprehensive Git workflow with Gitsigns, Neogit, CodeDiff, and Atone for version control operations
+---
+
+This configuration provides a complete Git workflow through three main plugins:
+
+<CardGroup cols={3}>
+  <Card title="Gitsigns" icon="signs-post">
+    Inline git blame, hunk operations, and change indicators
+  </Card>
+  <Card title="Neogit" icon="code-commit">
+    Full interactive Git UI for staging, committing, and complex operations
+  </Card>
+  <Card title="CodeDiff" icon="code-compare">
+    Side-by-side diff viewer with file history and staging
+  </Card>
+</CardGroup>
+
+## Gitsigns
+
+Gitsigns provides git decorations and hunk-level operations directly in your buffers.
+
+### Visual indicators
+
+Changes are shown in the sign column and with number highlighting:
+
+```lua lua/plugins/git.lua
+signs = {
+  add = { text = "┃" },
+  change = { text = "┃" },
+  delete = { text = "_" },
+  topdelete = { text = "‾" },
+  changedelete = { text = "~" },
+  untracked = { text = "┆" },
+}
+```
+
+<Info>Both staged and unstaged changes are shown with separate sign columns (signs_staged_enable = true).</Info>
+
+### Hunk navigation
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `[g` | Previous hunk | Jump to previous changed block |
+| `]g` | Next hunk | Jump to next changed block |
+| `<leader>gp` | Preview inline | Show diff inline in buffer |
+| `<leader>gP` | Preview popup | Show diff in floating window |
+
+```lua lua/plugins/git.lua
+{
+  "[g",
+  function()
+    require("gitsigns").nav_hunk("prev", { wrap = true, target = "all" })
+  end,
+  desc = "<- hunk",
+}
+```
+
+### Git blame
+
+Multiple ways to view blame information:
+
+<Tabs>
+  <Tab title="Line blame">
+    `<leader>gb` - Show commit info for current line in a popup
+    
+    ```lua
+    function()
+      require("gitsigns").blame_line()
+    end
+    ```
+  </Tab>
+  <Tab title="Buffer blame">
+    `<leader>gB` - Show blame annotations for entire buffer
+    
+    ```lua
+    function()
+      require("gitsigns").blame()
+    end
+    ```
+  </Tab>
+  <Tab title="Inline blame mode">
+    `<leader>GB` - Toggle persistent inline blame on every line
+    
+    ```lua
+    function()
+      require("gitsigns").toggle_current_line_blame()
+    end
+    ```
+  </Tab>
+</Tabs>
+
+### Custom blame formatter
+
+The blame formatter shows author, message, and formatted date:
+
+```lua lua/plugins/git.lua
+current_line_blame_formatter = function(name, blame_info, opts)
+  if blame_info.author == "Not Committed Yet" then
+    return { { " Not committed yet", "GitSignsCurrentLineBlame" } }
+  end
+  -- Replace your name with "You"
+  local author = blame_info.author
+  local git_user = vim.fn.system("git config user.name"):gsub("\n", "")
+  if author == git_user then
+    author = "You"
+  end
+  local date = os.date("%d %b %Y, %H:%M", tonumber(blame_info.author_time))
+  local text = string.format(" %s, %s - %s", author, blame_info.summary, date)
+  return { { text, "GitSignsCurrentLineBlame" } }
+end
+```
+
+### Staging operations
+
+<Steps>
+  <Step title="Stage hunk">
+    `<leader>ga` - Stage the current hunk (git add this hunk)
+    
+    ```lua
+    function()
+      require("gitsigns").stage_hunk()
+    end
+    ```
+  </Step>
+  <Step title="Stage buffer">
+    `<leader>gA` - Stage all changes in the current buffer
+    
+    ```lua
+    function()
+      require("gitsigns").stage_buffer()
+    end
+    ```
+  </Step>
+  <Step title="Unstage hunk">
+    `<leader>gu` - Toggle stage state for current hunk (unstage if staged)
+    
+    ```lua
+    function()
+      require("gitsigns").stage_hunk()
+    end
+    ```
+  </Step>
+</Steps>
+
+### Reset operations
+
+<Warning>Reset operations discard changes permanently. Use with caution.</Warning>
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<leader>gr` | Reset hunk | Discard changes in current hunk |
+| `<leader>gR` | Reset buffer | Discard ALL changes in buffer |
+| `<leader>gD` | Diff HEAD | Open split diff against last commit |
+
+### Stash management
+
+```lua lua/plugins/git.lua
+{
+  "<leader>gS",
+  function()
+    Snacks.picker.git_stash()
+  end,
+  desc = "[S]tash (Snacks)",
+}
+```
+
+<Info>Stash picker allows you to view, apply, and drop stashes interactively.</Info>
+
+## CodeDiff
+
+CodeDiff provides a VSCode-like side-by-side diff interface with staging support.
+
+### Main features
+
+<CardGroup cols={2}>
+  <Card title="Side-by-side diff" icon="columns">
+    Compare files with move detection like VSCode
+  </Card>
+  <Card title="File staging" icon="check">
+    Stage/unstage files directly in the explorer
+  </Card>
+  <Card title="File history" icon="clock-rotate-left">
+    Browse commit history with diffs
+  </Card>
+  <Card title="Merge-base diffs" icon="code-branch">
+    PR-like diffs since branching point
+  </Card>
+</CardGroup>
+
+### Key bindings
+
+| Key | Command | Description |
+|-----|---------|-------------|
+| `<leader>dd` | `:CodeDiff` | Toggle diff explorer |
+| `<leader>dh` | `:CodeDiff history` | Browse all commit history |
+| `<leader>d.` | `:CodeDiff history %` | History for current file |
+| `<leader>df` | `:CodeDiff file HEAD` | Diff current file vs HEAD |
+| `<leader>dm` | `:CodeDiff origin/main...HEAD` | Merge-base diff vs origin/main |
+| `<leader>dM` | Custom | Prompt for branch to compare |
+
+### Merge-base diff example
+
+```lua lua/plugins/git.lua
+{
+  "<leader>dm",
+  "<cmd>CodeDiff origin/main...HEAD<cr>",
+  desc = "[m]erge-base diff vs origin/main",
+}
+```
+
+This shows only changes introduced since your branch diverged from `origin/main`, perfect for reviewing PRs.
+
+### Custom branch comparison
+
+```lua lua/plugins/git.lua
+{
+  "<leader>dM",
+  function()
+    local branch = vim.fn.input("Compare with branch: ", "origin/")
+    if branch ~= "" and branch ~= "origin/" then
+      vim.cmd("CodeDiff " .. branch .. "...HEAD")
+    end
+  end,
+  desc = "[M]erge-base diff vs specific branch",
+}
+```
+
+### Configuration
+
+```lua lua/plugins/git.lua
+opts = {
+  diff = {
+    compute_moves = true, -- show moved lines similar to vscode
+  },
+  explorer = {
+    flatten_dirs = false,
+  },
+  keymaps = {
+    view = {
+      align_move = "gm", -- align cursor with corresponding line in other pane
+    },
+  },
+}
+```
+
+<Info>Press `g?` inside CodeDiff for a full list of available keybindings.</Info>
+
+## Neogit
+
+Neogit provides a Magit-like interface for complex Git operations.
+
+### Opening Neogit
+
+| Key | Command | Description |
+|-----|---------|-------------|
+| `<leader>gn` | `:Neogit` | Open Neogit status panel |
+| `<leader>gc` | `:Neogit commit` | Open commit popup directly |
+
+### Neogit features
+
+<CardGroup cols={2}>
+  <Card title="Interactive staging" icon="list-check">
+    Stage/unstage files and hunks with single keypress
+  </Card>
+  <Card title="Commit interface" icon="pen-to-square">
+    Write commits with syntax highlighting and spell check
+  </Card>
+  <Card title="Push/pull" icon="arrows-rotate">
+    Push, pull, fetch with progress indicators
+  </Card>
+  <Card title="Rebase operations" icon="timeline">
+    Interactive rebase, squash, reword commits
+  </Card>
+  <Card title="Branch management" icon="code-branch">
+    Create, switch, delete branches
+  </Card>
+  <Card title="Stash operations" icon="box-archive">
+    Create and apply stashes from the z menu
+  </Card>
+</CardGroup>
+
+### Configuration
+
+```lua lua/plugins/git.lua
+opts = {
+  integrations = {
+    codediff = true,
+    snacks = true,
+  },
+  diff_viewer = "codediff",
+  graph_style = vim.g.neovide and "ascii" or "kitty",
+  process_spinner = true,
+}
+```
+
+<Info>Neogit uses CodeDiff for viewing diffs and Snacks for pickers, providing a seamless integrated experience.</Info>
+
+### Common workflows
+
+<Tabs>
+  <Tab title="Stage and commit">
+    1. Open Neogit with `<leader>gn`
+    2. Navigate to unstaged files with `j`/`k`
+    3. Press `s` to stage a file or hunk
+    4. Press `c` then `c` to open commit editor
+    5. Write message and save (`:wq`)
+  </Tab>
+  <Tab title="Interactive rebase">
+    1. Open Neogit with `<leader>gn`
+    2. Navigate to commit log with `l` then `l`
+    3. Move to commit you want to rebase onto
+    4. Press `r` for rebase menu, then `i` for interactive
+    5. Edit commits, then continue with `:NeogitRebaseContinue`
+  </Tab>
+  <Tab title="Branch operations">
+    1. Open Neogit with `<leader>gn`
+    2. Press `b` to open branch menu
+    3. Available options:
+       - `b` - checkout branch
+       - `c` - create branch
+       - `d` - delete branch
+       - `r` - rename branch
+  </Tab>
+</Tabs>
+
+<Note>Press `?` inside Neogit to see all available keybindings for the current context.</Note>
+
+## Atone
+
+Time-based blame visualization plugin:
+
+```lua lua/plugins/git.lua
+{
+  "XXiaoA/atone.nvim",
+  cmd = "Atone",
+  opts = {},
+}
+```
+
+Use `:Atone` to visualize code age with color gradients.
+
+## Git workflow summary
+
+<Steps>
+  <Step title="Quick hunk operations">
+    Use Gitsigns (`[g`, `]g`, `<leader>ga`, `<leader>gr`) for quick inline changes
+  </Step>
+  <Step title="Review changes">
+    Use CodeDiff (`<leader>dd`) for side-by-side review before staging
+  </Step>
+  <Step title="Complex operations">
+    Use Neogit (`<leader>gn`) for commits, pushes, rebases, and branch management
+  </Step>
+  <Step title="Line history">
+    Use Snacks picker (`<leader>gl`) to see which commits modified specific lines
+  </Step>
+  <Step title="PR review">
+    Use merge-base diff (`<leader>dm`) to review changes since branching
+  </Step>
+</Steps>
+
+## Integration with Snacks
+
+Additional Git commands from Snacks.nvim:
+
+| Key | Command | Description |
+|-----|---------|-------------|
+| `<leader>gl` | Git log line | Commits that modified current line |
+| `<leader>go` | Git browse | Open file on GitHub/GitLab in browser |
+| `<leader>gd` | Git diff | Browse all changed hunks in picker |
+| `<leader>gS` | Git stash | Browse and manage stashes |
+
+See the [Snacks.nvim documentation](/plugins/snacks) for more details.

@@ -1,122 +1,113 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Snehil's Neovim Configuration",
+  "theme": "palm",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#7c3aed",
+    "light": "#a78bfa",
+    "dark": "#6d28d9"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/snehilshah/nvim"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/snehilshah/nvim"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
               "index",
-              "quickstart",
-              "development"
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Configuration",
+            "pages": [
+              "core/options",
+              "core/keymaps",
+              "core/autocmds"
+            ]
+          },
+          {
+            "group": "Language Support",
+            "pages": [
+              "languages/overview",
+              "languages/lsp-setup",
+              "languages/formatting",
+              "languages/linting",
+              "languages/typescript",
+              "languages/go",
+              "languages/lua",
+              "languages/markdown"
+            ]
+          },
+          {
+            "group": "Plugin Guide",
+            "pages": [
+              "plugins/overview",
+              "plugins/completions",
+              "plugins/git",
+              "plugins/snacks",
+              "plugins/treesitter",
+              "plugins/ui-enhancements",
+              "plugins/editing",
+              "plugins/productivity"
             ]
           },
           {
             "group": "Customization",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "customization/adding-plugins",
+              "customization/lsp-overrides",
+              "customization/keymaps",
+              "customization/themes"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Keymaps",
             "pages": [
-              "api-reference/introduction"
+              "reference/keymaps/general",
+              "reference/keymaps/lsp",
+              "reference/keymaps/git",
+              "reference/keymaps/navigation"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Configuration Files",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "reference/config/options",
+              "reference/config/autocmds",
+              "reference/config/neovide"
+            ]
+          },
+          {
+            "group": "Plugin Reference",
+            "pages": [
+              "reference/plugins/lazy",
+              "reference/plugins/blink-cmp",
+              "reference/plugins/lspconfig",
+              "reference/plugins/conform",
+              "reference/plugins/nvim-lint"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

@@ -1,0 +1,176 @@
+---
+title: lazy.nvim configuration
+description: Package manager configuration and bootstrap settings
+---
+
+## Overview
+
+This configuration uses [lazy.nvim](https://github.com/folke/lazy.nvim) as the package manager. The setup includes automatic bootstrapping, plugin organization, and performance optimizations.
+
+**Configuration file:** `lua/core/lazy.lua:19`
+
+## Bootstrap process
+
+The configuration automatically bootstraps lazy.nvim if it's not installed:
+
+```lua
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not (vim.uv or vim.loop).fs_stat(lazypath) then
+  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+  vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
+end
+```
+
+The bootstrap uses:
+- **Blob-less clone** for faster downloads
+- **Stable branch** for reliability
+- **Error handling** with user notification on failure
+
+## Configuration options
+
+<Accordion title="Change detection">
+  <ParamField path="change_detection.enabled" type="boolean" default="true">
+    Automatically detects changes to plugin files and reloads them.
+  </ParamField>
+  
+  <ParamField path="change_detection.notify" type="boolean" default="false">
+    Disables notifications when changes are detected to reduce noise.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Development settings">
+  <ParamField path="dev.path" type="string" default="~/myCodes">
+    Path for local plugin development. Plugins can be loaded from this directory during development.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Plugin specifications">
+  The configuration imports plugins from multiple directories:
+  
+  <ParamField path="spec[1].import" type="string" default="plugins">
+    Main plugins directory (`lua/plugins/*.lua`)
+  </ParamField>
+  
+  <ParamField path="spec[2].import" type="string" default="plugins.languages">
+    Language-specific plugins (`lua/plugins/languages/*.lua`)
+  </ParamField>
+  
+  <ParamField path="spec[3].import" type="string" default="plugins.lsp">
+    LSP-related plugins (`lua/plugins/lsp/*.lua`)
+  </ParamField>
+</Accordion>
+
+<Accordion title="UI customization">
+  <ParamField path="ui.border" type="string" default="rounded">
+    Border style for lazy.nvim UI windows.
+  </ParamField>
+  
+  <ParamField path="ui.backdrop" type="number" default="80">
+    Backdrop opacity (0-100) for the lazy.nvim UI.
+  </ParamField>
+  
+  <ParamField path="ui.title_pos" type="string" default="left">
+    Position of the window title. Options: `left`, `center`, `right`.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Installation settings">
+  <ParamField path="install.colorscheme" type="string[]" default='["gruvbox-material"]'>
+    Colorscheme to use during plugin installation. Falls back to `habamax` if not available.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Update checker">
+  <ParamField path="checker.enabled" type="boolean" default="true">
+    Automatically checks for plugin updates periodically.
+  </ParamField>
+  
+  <ParamField path="checker.notify" type="boolean" default="false">
+    Disables notifications for available updates.
+  </ParamField>
+  
+  <ParamField path="checker.frequency" type="number" default="360">
+    Check interval in minutes (360 = every 10 hours).
+  </ParamField>
+  
+  <ParamField path="checker.check_pinned" type="boolean" default="true">
+    Also checks for updates on pinned plugins.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Git configuration">
+  <ParamField path="git.throttle.enabled" type="boolean" default="false">
+    Disables git operation throttling for faster plugin operations.
+  </ParamField>
+  
+  <ParamField path="git.throttle.rate" type="number" default="2">
+    Maximum git operations per duration window (when enabled).
+  </ParamField>
+  
+  <ParamField path="git.throttle.duration" type="number" default="5000">
+    Throttle window duration in milliseconds (when enabled).
+  </ParamField>
+  
+  <ParamField path="git.cooldown" type="number" default="300">
+    Cooldown period in milliseconds between git operations.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Performance optimizations">
+  The configuration disables several built-in Neovim plugins that are not commonly used:
+  
+  - `gzip` - gzip file handling
+  - `tarPlugin` - tar archive support
+  - `tohtml` - HTML conversion
+  - `tutor` - Neovim tutor
+  - `zipPlugin` - zip archive support
+  
+  ```lua
+  performance = {
+    rtp = {
+      disabled_plugins = {
+        "gzip",
+        "tarPlugin",
+        "tohtml",
+        "tutor",
+        "zipPlugin",
+      },
+    },
+  }
+  ```
+  
+  <Info>
+    Disabling unused plugins reduces startup time and memory usage.
+  </Info>
+</Accordion>
+
+## Plugin organization
+
+Plugins are organized into three main categories:
+
+<Tabs>
+  <Tab title="Core plugins">
+    Located in `lua/plugins/` - includes UI, editor enhancements, and utilities.
+  </Tab>
+  
+  <Tab title="Language plugins">
+    Located in `lua/plugins/languages/` - syntax highlighting, language-specific tools.
+  </Tab>
+  
+  <Tab title="LSP plugins">
+    Located in `lua/plugins/lsp/` - LSP configuration, completion, formatting, and linting.
+  </Tab>
+</Tabs>
+
+## Common commands
+
+- `:Lazy` - Open the lazy.nvim UI
+- `:Lazy sync` - Update and clean plugins
+- `:Lazy install` - Install missing plugins
+- `:Lazy update` - Update plugins
+- `:Lazy clean` - Remove unused plugins
+- `:Lazy profile` - Profile plugin loading times
+
+<Note>
+  The configuration automatically bootstraps on first launch. Simply start Neovim and lazy.nvim will install itself and all configured plugins.
+</Note>

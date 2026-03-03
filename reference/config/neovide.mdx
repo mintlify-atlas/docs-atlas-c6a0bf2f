@@ -1,0 +1,197 @@
+---
+title: Neovide configuration
+description: Neovide-specific configuration for GUI enhancements and visual effects
+---
+
+This page documents Neovide-specific settings in `lua/config/neovide.lua`. These settings only apply when running Neovim inside Neovide, a modern GUI client.
+
+<Info>
+All configuration is wrapped in a `vim.g.neovide` check, so these settings have no effect when running in a terminal.
+</Info>
+
+## Font settings
+
+Configures the GUI font for Neovide.
+
+| Option | Value | Description |
+|--------|-------|-------------|
+| `guifont` | `"Maple Mono NF:h11"` | Font family and size (h11 = 11pt) |
+
+<Accordion title="Changing font size">
+
+To adjust the font size, modify the number after `:h` in the font string:
+
+- `:h9` - 9pt (smaller)
+- `:h11` - 11pt (default)
+- `:h13` - 13pt (larger)
+- `:h15` - 15pt (much larger)
+
+Example:
+```lua
+vim.opt.guifont = "Maple Mono NF:h13"
+```
+
+</Accordion>
+
+## Window appearance
+
+Controls the Neovide window chrome and decorations.
+
+| Option | Value | Description |
+|--------|-------|-------------|
+| `neovide_window_decorations` | `false` | Hide window title bar and borders for minimal UI |
+| `neovide_fullscreen` | commented out | Start in fullscreen mode (disabled by default) |
+
+<Note>
+With window decorations disabled, you get a clean, borderless window. Use your window manager's controls to move or resize the window.
+</Note>
+
+## Clipboard integration
+
+Custom clipboard paste keybinding for Neovide.
+
+**Keybinding:** `<C-S-v>` (Ctrl+Shift+V)  
+**Modes:** All modes (`n`, `v`, `s`, `x`, `o`, `i`, `l`, `c`, `t`)  
+**Action:** Paste from system clipboard  
+**Source:** `lua/config/neovide.lua:19`
+
+<Accordion title="Implementation details">
+
+```lua
+vim.keymap.set({ "n", "v", "s", "x", "o", "i", "l", "c", "t" }, "<C-S-v>>", function()
+  vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
+end, { desc = "Paste from system clipboard" })
+```
+
+**Why this is needed:**
+
+Neovide doesn't have a terminal to handle standard terminal paste sequences, so this custom binding ensures clipboard paste works consistently across all modes.
+
+</Accordion>
+
+## Floating window effects
+
+Visual effects for floating windows and popups.
+
+### Blur effects
+
+| Option | Value | Description |
+|--------|-------|-------------|
+| `neovide_floating_blur_amount_x` | `6.0` | Horizontal blur intensity |
+| `neovide_floating_blur_amount_y` | `6.0` | Vertical blur intensity |
+
+<Info>
+Higher values create stronger blur. Set to `0.0` to disable blur entirely.
+</Info>
+
+### Shadow and lighting
+
+| Option | Value | Description |
+|--------|-------|-------------|
+| `neovide_floating_shadow` | `true` | Enable drop shadow on floating windows |
+| `neovide_floating_z_height` | `10` | Height of floating windows (affects shadow depth) |
+| `neovide_light_angle_degrees` | `45` | Angle of light source for shadows (in degrees) |
+| `neovide_light_radius` | `5` | Size of light source (affects shadow softness) |
+
+<Accordion title="Visual effect explanation">
+
+These settings simulate a 3D effect for floating windows:
+
+- **z_height**: Higher values make windows appear to float further from the background
+- **light_angle**: 45° creates shadows that go diagonally down-right
+- **light_radius**: Larger radius creates softer, more diffused shadows
+
+Adjust these values to match your aesthetic preferences.
+
+</Accordion>
+
+### Corner radius
+
+| Option | Value | Description |
+|--------|-------|-------------|
+| `neovide_floating_corner_radius` | `2.0` | Rounded corner radius for floating windows |
+
+<Note>
+This works together with `vim.o.winborder = "rounded"` set in options.lua to create consistently rounded UI elements.
+</Note>
+
+## Window transparency
+
+Opacity and blur settings for the main Neovide window.
+
+| Option | Value | Description |
+|--------|-------|-------------|
+| `neovide_opacity` | `0.85` | Overall window opacity (0.0 = transparent, 1.0 = opaque) |
+| `neovide_normal_opacity` | `0.85` | Opacity specifically for normal mode |
+| `neovide_window_blurred` | `true` | Apply blur effect to background behind transparent window |
+
+<Accordion title="Transparency tips">
+
+**Recommended opacity ranges:**
+- `0.95-1.0` - Minimal transparency, best for bright environments
+- `0.85-0.95` - Subtle transparency (default)
+- `0.70-0.85` - Noticeable transparency, good for aesthetics
+- `0.50-0.70` - High transparency, requires solid background
+
+**Window blur:**
+
+When `neovide_window_blurred` is enabled, content behind Neovide gets blurred. This works best on macOS and requires compositor support on Linux.
+
+<Warning>
+Very low opacity values (below 0.7) can make text difficult to read. Consider your wallpaper and ambient lighting.
+</Warning>
+
+</Accordion>
+
+## Cursor effects
+
+Cursor animation and visual enhancements.
+
+| Option | Value | Description |
+|--------|-------|-------------|
+| `neovide_cursor_smooth_blink` | `true` | Smooth cursor blinking animation |
+
+<Info>
+Neovide includes many cursor animation options. This config only enables smooth blinking. See [Neovide cursor documentation](https://neovide.dev/configuration.html#cursor) for additional cursor effects.
+</Info>
+
+## Complete configuration reference
+
+Here's the full list of Neovide settings configured:
+
+```lua
+-- Font
+vim.opt.guifont = "Maple Mono NF:h11"
+
+-- Window
+vim.g.neovide_window_decorations = false
+
+-- Floating window blur
+vim.g.neovide_floating_blur_amount_x = 6.0
+vim.g.neovide_floating_blur_amount_y = 6.0
+
+-- Floating window shadows
+vim.g.neovide_floating_shadow = true
+vim.g.neovide_floating_z_height = 10
+vim.g.neovide_light_angle_degrees = 45
+vim.g.neovide_light_radius = 5
+
+-- Floating window corners
+vim.g.neovide_floating_corner_radius = 2.0
+
+-- Window transparency
+vim.g.neovide_opacity = 0.85
+vim.g.neovide_normal_opacity = 0.85
+vim.g.neovide_window_blurred = true
+
+-- Cursor
+vim.g.neovide_cursor_smooth_blink = true
+```
+
+## Related documentation
+
+For more Neovide configuration options, see the [official Neovide documentation](https://neovide.dev/configuration.html).
+
+<Note>
+Many additional Neovide features are available but not configured here, including particle effects, cursor trails, and custom animations.
+</Note>

@@ -1,0 +1,269 @@
+---
+title: conform.nvim configuration
+description: Code formatting with multiple formatter support and format-on-save
+---
+
+## Overview
+
+[conform.nvim](https://github.com/stevearc/conform.nvim) provides fast, asynchronous code formatting with support for multiple formatters per filetype. All formatters must be installed globally.
+
+**Configuration file:** `lua/plugins/formatter.lua:5`
+
+## Installation
+
+<Warning>
+  All formatters must be installed globally. See the installation documentation for platform-specific instructions.
+</Warning>
+
+## Events and commands
+
+<Accordion title="Loading behavior">
+  <ParamField path="event" type="string[]" default='["BufWritePre"]'>
+    Loads the plugin before writing files (for format-on-save).
+  </ParamField>
+  
+  <ParamField path="cmd" type="string[]" default='["ConformInfo"]'>
+    Also loads when running `:ConformInfo` command.
+  </ParamField>
+</Accordion>
+
+## Keymaps
+
+<Accordion title="Manual formatting">
+  <ParamField path="<leader>fb" type="keymap">
+    **Format buffer** - Manually formats the current buffer or visual selection
+    
+    - Modes: Normal and Visual
+    - Async: true
+    - Description: "[F]ormat [B]uffer"
+    - Shows notification on successful format
+  </ParamField>
+  
+  ```lua
+  function()
+    require("conform").format({ async = true }, function(err, did_edit)
+      if not err and did_edit then
+        vim.notify("Code formatted", vim.log.levels.INFO, { title = "Conform" })
+      end
+    end)
+  end
+  ```
+</Accordion>
+
+## Format-on-save
+
+<Accordion title="Automatic formatting">
+  <ParamField path="format_on_save.timeout_ms" type="number" default="1000">
+    Maximum time (in milliseconds) to wait for formatting to complete. Aborts if exceeded.
+  </ParamField>
+  
+  <ParamField path="format_on_save.lsp_format" type="string" default="fallback">
+    Falls back to LSP formatting if no conform formatter is configured for the filetype.
+  </ParamField>
+  
+  <Info>
+    Format-on-save runs synchronously with a 1-second timeout to ensure files are properly formatted before saving.
+  </Info>
+</Accordion>
+
+## Formatter options
+
+<Accordion title="Biome conditional formatting">
+  <ParamField path="formatters['biome-check'].condition" type="function">
+    The `biome-check` formatter only runs if a `biome.json` or `biome.jsonc` file exists in the project root.
+  </ParamField>
+  
+  ```lua
+  condition = function(_, ctx)
+    return vim.fs.find(
+      { "biome.json", "biome.jsonc" },
+      { path = ctx.filename, upward = true }
+    )[1]
+  end
+  ```
+  
+  <Note>
+    This prevents Biome from running in projects that don't use it, improving performance.
+  </Note>
+</Accordion>
+
+## Formatters by filetype
+
+The configuration supports multiple formatters per filetype with fallback chains:
+
+<Tabs>
+  <Tab title="Lua">
+    <ParamField path="formatters_by_ft.lua" type="string[]" default='["stylua"]'>
+      Uses **stylua** for Lua formatting.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="C/C++">
+    <ParamField path="formatters_by_ft.c" type="string[]" default='["clang_format"]'>
+      Uses **clang-format** for C formatting.
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.cpp" type="string[]" default='["clang_format"]'>
+      Uses **clang-format** for C++ formatting.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="JavaScript/TypeScript">
+    All JS/TS filetypes use Biome with Prettier fallback:
+    
+    <ParamField path="formatters_by_ft.javascript" type="string[]">
+      `["biome-check", "prettier"]` with `stop_after_first = true`
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.javascriptreact" type="string[]">
+      `["biome-check", "prettier"]` with `stop_after_first = true`
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.typescript" type="string[]">
+      `["biome-check", "prettier"]` with `stop_after_first = true`
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.typescriptreact" type="string[]">
+      `["biome-check", "prettier"]` with `stop_after_first = true`
+    </ParamField>
+    
+    <Info>
+      **biome-check** runs `biome check --write` which handles:
+      - Code formatting
+      - Import sorting
+      - Safe lint fixes (auto-fixable issues)
+      
+      If `biome.json` doesn't exist, it falls back to **prettier**.
+    </Info>
+  </Tab>
+  
+  <Tab title="Web formats">
+    <ParamField path="formatters_by_ft.json" type="string[]">
+      `["biome-check", "prettier"]` - Biome first, Prettier fallback
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.jsonc" type="string[]">
+      `["biome-check", "prettier"]` - Biome first, Prettier fallback
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.css" type="string[]">
+      `["biome-check", "prettier"]` - Biome first, Prettier fallback
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.scss" type="string[]">
+      `["biome-check", "prettier"]` - Biome first, Prettier fallback
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.html" type="string[]">
+      `["biome-check", "prettier"]` - Biome first, Prettier fallback
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Config formats">
+    <ParamField path="formatters_by_ft.yaml" type="string[]">
+      `["yamlfmt"]` - YAML formatter
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.yml" type="string[]">
+      `["yamlfmt"]` - YAML formatter
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.toml" type="string[]">
+      `["tombi"]` - TOML formatter
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Documentation">
+    <ParamField path="formatters_by_ft.markdown" type="string[]">
+      `["markdownlint-cli2"]` - Markdown linter and formatter
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Go">
+    <ParamField path="formatters_by_ft.go" type="string[]">
+      `["goimports", "gofumpt"]` - Import organization + strict formatting
+    </ParamField>
+    
+    <Note>
+      Go formatting runs **both** formatters in sequence:
+      1. **goimports** - Organizes imports
+      2. **gofumpt** - Applies stricter formatting rules than gofmt
+    </Note>
+  </Tab>
+  
+  <Tab title="Shell scripts">
+    <ParamField path="formatters_by_ft.sh" type="string[]">
+      `["shfmt"]` - Shell script formatter
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.bash" type="string[]">
+      `["shfmt"]` - Bash script formatter
+    </ParamField>
+    
+    <ParamField path="formatters_by_ft.zsh" type="string[]">
+      `["shfmt"]` - Zsh script formatter
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Docker">
+    <ParamField path="formatters_by_ft.dockerfile" type="string[]">
+      `["dockerfmt"]` - Dockerfile formatter
+    </ParamField>
+  </Tab>
+</Tabs>
+
+## Formatter chaining
+
+The configuration uses two approaches for multiple formatters:
+
+<Accordion title="Sequential execution">
+  Some filetypes run multiple formatters in sequence:
+  
+  ```lua
+  go = { "goimports", "gofumpt" }
+  ```
+  
+  This runs `goimports` first, then `gofumpt` on the result.
+</Accordion>
+
+<Accordion title="Fallback chain">
+  Other filetypes try formatters until one succeeds:
+  
+  ```lua
+  javascript = { "biome-check", "prettier", stop_after_first = true }
+  ```
+  
+  This tries `biome-check` first. If it doesn't apply (no biome.json), it falls back to `prettier`.
+  
+  <Info>
+    The `stop_after_first = true` option prevents running subsequent formatters if the first one succeeds.
+  </Info>
+</Accordion>
+
+## Common commands
+
+- `:ConformInfo` - Show formatter status and configuration for current buffer
+- `<leader>fb` - Manually format buffer or selection
+- Format-on-save is automatic (can be disabled per-buffer if needed)
+
+## Configuration options
+
+<Accordion title="Error notifications">
+  <ParamField path="notify_on_error" type="boolean" default="true">
+    Shows a notification if formatting fails.
+  </ParamField>
+</Accordion>
+
+<Accordion title="Format expression">
+  The configuration sets Neovim's `formatexpr` option:
+  
+  ```lua
+  vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+  ```
+  
+  This allows using `gq` motion for formatting with conform.nvim.
+</Accordion>
+
+<Note>
+  Python formatters (`isort`, `black`) are commented out in the configuration. Uncomment to enable Python formatting.
+</Note>

@@ -1,0 +1,174 @@
+---
+title: Language support overview
+description: Learn about language server support, formatting, and linting in this Neovim configuration
+---
+
+This configuration provides comprehensive language support through LSP (Language Server Protocol), formatters, and linters. All tools are installed globally on your system - no plugin managers for external tools.
+
+## Architecture
+
+The language support system consists of three main components:
+
+<CardGroup cols={3}>
+  <Card title="LSP servers" icon="server">
+    Provide IntelliSense, diagnostics, go-to-definition, and refactoring capabilities
+  </Card>
+  <Card title="Formatters" icon="paintbrush">
+    Handled by conform.nvim for code formatting with format-on-save enabled
+  </Card>
+  <Card title="Linters" icon="shield-check">
+    Managed by nvim-lint for code analysis, triggered manually with `<leader>ll`
+  </Card>
+</CardGroup>
+
+## Supported languages
+
+The configuration includes built-in support for:
+
+- **TypeScript/JavaScript** - tsgo LSP, Biome/Prettier formatting, ESLint linting
+- **Go** - gopls LSP, goimports/gofumpt formatting, golangci-lint linting
+- **Lua** - lua_ls LSP, stylua formatting, enhanced Neovim development support
+- **Markdown** - render-markdown.nvim for preview, markdownlint for linting
+- **C/C++** - clangd LSP, clang-format formatting, cppcheck linting
+- **Shell** - bashls LSP, shfmt formatting, shellcheck linting
+- **CSS/HTML** - cssls/html LSP, Prettier formatting
+- **YAML/JSON** - yamlls/jsonls LSP, yamlfmt/Prettier formatting
+- **Docker** - dockerls LSP, dockerfmt formatting, hadolint linting
+
+## LSP configuration
+
+Language servers are configured using Neovim 0.11+'s native LSP support:
+
+```lua
+-- All servers enabled in lua/plugins/lsp/init.lua:42
+vim.lsp.enable({
+  "lua_ls",      -- Lua
+  "gopls",       -- Go
+  "tsgo",        -- TypeScript/JavaScript
+  "angularls",   -- Angular
+  "biome",       -- Biome (JS/TS/JSON)
+  "bashls",      -- Bash/Shell
+  "cssls",       -- CSS/SCSS/Less
+  "html",        -- HTML
+  "jsonls",      -- JSON
+  "yamlls",      -- YAML
+  "dockerls",    -- Docker
+  "clangd",      -- C/C++
+  "tailwindcss", -- Tailwind CSS
+  "emmet_language_server", -- Emmet
+  "harper_ls",   -- Grammar/spell checking
+})
+```
+
+<Info>
+Base configurations come from nvim-lspconfig, with custom overrides in `after/lsp/*.lua` files.
+</Info>
+
+## Global capabilities
+
+All language servers share common capabilities:
+
+```lua
+-- From lua/plugins/lsp/init.lua:21
+local capabilities = require("blink.cmp").get_lsp_capabilities({
+  textDocument = {
+    foldingRange = {
+      dynamicRegistration = false,
+      lineFoldingOnly = true,
+    },
+  },
+})
+
+vim.lsp.config("*", {
+  capabilities = capabilities,
+  root_markers = { ".git" },
+})
+```
+
+## Installation approach
+
+<Warning>
+This configuration does NOT use Mason. All language servers, formatters, and linters must be installed globally.
+</Warning>
+
+See the [installation guide](/docs/install.md) in the source repository for complete installation instructions.
+
+### Quick verification
+
+After installation, verify your tools:
+
+```bash
+# Language servers
+lua-language-server --version
+gopls version
+typescript-language-server --version
+
+# Formatters
+stylua --version
+prettier --version
+biome --version
+
+# Linters
+eslint_d --version
+golangci-lint --version
+```
+
+## Keymaps
+
+Common LSP keymaps (set in lua/plugins/lsp/init.lua:65):
+
+| Keymap | Action | Description |
+|--------|--------|-------------|
+| `K` | Hover | Show documentation |
+| `<C-k>` | Signature help | Show function signature |
+| `ga` | Code action | Show available actions |
+| `<leader>rn` | Rename | Rename symbol |
+| `]d` / `[d` | Next/prev diagnostic | Navigate diagnostics |
+| `<leader>cd` | Show diagnostic | Show diagnostic float |
+| `<leader>ih` | Toggle inlay hints | Toggle type hints |
+| `<leader>fb` | Format buffer | Format code |
+| `<leader>ll` | Lint | Trigger linting |
+
+<Note>
+Navigation keymaps (gd, gr, gi, etc.) are delegated to Snacks pickers for enhanced UX.
+</Note>
+
+## Diagnostic configuration
+
+Diagnostics use custom icons and styling:
+
+```lua
+-- From lua/plugins/lsp/init.lua:163
+vim.diagnostic.config({
+  severity_sort = true,
+  float = { border = "rounded", source = true },
+  underline = true,
+  update_in_insert = false,
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = "󰅚 ",
+      [vim.diagnostic.severity.WARN] = "󰀪 ",
+      [vim.diagnostic.severity.INFO] = "󰋽 ",
+      [vim.diagnostic.severity.HINT] = "󰌶 ",
+    },
+  },
+  virtual_text = false, -- Using tiny-diagnostic plugin
+})
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="LSP setup" href="/languages/lsp-setup" icon="server">
+    Detailed LSP configuration and customization
+  </Card>
+  <Card title="Formatting" href="/languages/formatting" icon="paintbrush">
+    Configure code formatters with conform.nvim
+  </Card>
+  <Card title="Linting" href="/languages/linting" icon="shield-check">
+    Set up linters with nvim-lint
+  </Card>
+  <Card title="TypeScript" href="/languages/typescript" icon="code">
+    TypeScript/JavaScript specific setup
+  </Card>
+</CardGroup>

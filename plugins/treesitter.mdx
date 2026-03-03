@@ -1,0 +1,396 @@
+---
+title: Treesitter configuration
+description: Syntax highlighting, text objects, and code navigation powered by nvim-treesitter
+---
+
+Treesitter provides superior syntax highlighting and code understanding through parsing, enabling intelligent text objects and navigation.
+
+## Core plugins
+
+The Treesitter setup includes three main plugins:
+
+<CardGroup cols={3}>
+  <Card title="nvim-treesitter" icon="tree">
+    Core parser and highlighting engine
+  </Card>
+  <Card title="textobjects" icon="square-dashed">
+    Code-aware text objects and motions
+  </Card>
+  <Card title="context" icon="bars-staggered">
+    Sticky context header showing scope
+  </Card>
+</CardGroup>
+
+## Installation
+
+Treesitter is loaded immediately (not lazy) and automatically updates parsers:
+
+```lua lua/plugins/treesitter.lua
+{
+  "nvim-treesitter/nvim-treesitter",
+  branch = "main",
+  lazy = false,
+  build = ":TSUpdate",
+  opts = {},
+}
+```
+
+<Info>The `:TSUpdate` command runs automatically after installation to compile all parsers.</Info>
+
+## Language support
+
+Parsers are automatically installed for these languages:
+
+```lua lua/plugins/treesitter.lua
+ensure_installed = {
+  "c",
+  "lua",
+  "vim",
+  "vimdoc",
+  "query",
+  "markdown",
+  "markdown_inline",
+  "go",
+  "gomod",
+  "gosum",
+  "jsdoc",
+  "javascript",
+  "typescript",
+  "tsx",
+  "angular",
+  "html",
+}
+```
+
+### Auto-installation
+
+```lua lua/plugins/treesitter.lua
+auto_install = true,
+```
+
+Parsers for other languages are installed automatically when you open a file of that type.
+
+## Syntax highlighting
+
+Treesitter highlighting is enabled with performance optimizations:
+
+```lua lua/plugins/treesitter.lua
+highlight = {
+  enable = true,
+  
+  disable = function(lang, buf)
+    -- Disable for large files (>100KB)
+    if not buf or type(buf) ~= "number" then
+      return false
+    end
+    local max_filesize = 100 * 1024 -- 100 KB
+    local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(buf))
+    if ok and stats and stats.size > max_filesize then
+      return true
+    end
+  end,
+  
+  additional_vim_regex_highlighting = false,
+}
+```
+
+<Warning>Treesitter highlighting is automatically disabled for files larger than 100KB to maintain performance.</Warning>
+
+## Text objects
+
+Treesitter text objects allow you to operate on semantic code units like functions, classes, and arguments.
+
+### Selecting text objects
+
+| Operator | Target | Description |
+|----------|--------|-------------|
+| `af` | Function (outer) | Around function including signature |
+| `if` | Function (inner) | Inside function body only |
+| `ac` | Class (outer) | Around class including declaration |
+| `ic` | Class (inner) | Inside class body |
+| `aa` | Argument (outer) | Around parameter/argument |
+| `ia` | Argument (inner) | Inside argument (value only) |
+| `ao` | Loop (outer) | Around loop statement |
+| `io` | Loop (inner) | Inside loop body |
+| `ai` | Conditional (outer) | Around if/else/switch |
+| `ii` | Conditional (inner) | Inside conditional body |
+| `ar` | Return (outer) | Around return statement |
+| `ir` | Return (inner) | Return value only |
+| `as` | Scope | Around local scope |
+
+### Usage examples
+
+<Tabs>
+  <Tab title="Visual selection">
+    - `vif` - Select inside function body
+    - `vac` - Select around class
+    - `vaa` - Select around argument
+  </Tab>
+  <Tab title="Deletion">
+    - `daf` - Delete entire function
+    - `daa` - Delete argument (including comma)
+    - `dic` - Delete class body
+  </Tab>
+  <Tab title="Yanking">
+    - `yif` - Yank function body
+    - `yac` - Yank entire class
+    - `yar` - Yank return statement
+  </Tab>
+</Tabs>
+
+### Configuration
+
+```lua lua/plugins/treesitter.lua
+require("nvim-treesitter-textobjects").setup({
+  select = {
+    lookahead = true,
+    selection_modes = {
+      ["@parameter.outer"] = "v", -- character-wise for parameters
+      ["@function.outer"] = "V", -- line-wise for functions
+    },
+    include_surrounding_whitespace = false,
+  },
+})
+```
+
+<Info>Lookahead allows you to target the next text object even if your cursor isn't directly on it.</Info>
+
+## Navigation
+
+Jump between semantic code elements:
+
+### Function navigation
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `]f` | Next function start | Jump to start of next function |
+| `]F` | Next function end | Jump to end of next function |
+| `[f` | Prev function start | Jump to start of previous function |
+| `[F` | Prev function end | Jump to end of previous function |
+
+### Class navigation
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `]c` | Next class start | Jump to start of next class |
+| `]C` | Next class end | Jump to end of next class |
+| `[c` | Prev class start | Jump to start of previous class |
+| `[C` | Prev class end | Jump to end of previous class |
+
+### Loop and conditional navigation
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `]o` | Next loop | Jump to next loop |
+| `[o` | Prev loop | Jump to previous loop |
+| `]i` | Next conditional | Jump to next if/else/switch |
+| `[i` | Prev conditional | Jump to previous conditional |
+
+## Swapping
+
+Swap function arguments/parameters:
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<leader>a` | Swap next | Swap with next parameter |
+| `<leader>A` | Swap previous | Swap with previous parameter |
+
+```lua lua/plugins/treesitter.lua
+map("n", "<leader>a", function()
+  swap.swap_next("@parameter.inner")
+end, { desc = "Swap next parameter" })
+```
+
+### Example
+
+```javascript
+function example(first, second, third) {
+  // With cursor on 'second':
+  // <leader>a swaps to: function example(first, third, second)
+  // <leader>A swaps to: function example(second, first, third)
+}
+```
+
+## Treesitter context
+
+Shows the current function/class/scope at the top of the window when scrolling:
+
+```lua lua/plugins/treesitter.lua
+{
+  "nvim-treesitter/nvim-treesitter-context",
+  dependencies = { "nvim-treesitter/nvim-treesitter" },
+  opts = {
+    enable = true,
+    max_lines = 4, -- Show up to 4 lines of context
+    min_window_height = 15, -- Only show when window is tall enough
+    line_numbers = true,
+    multiline_threshold = 20, -- Show for scopes with 20+ lines
+    trim_scope = "outer",
+    mode = "topline",
+    separator = "─",
+    zindex = 20,
+  },
+}
+```
+
+<CardGroup cols={2}>
+  <Card title="Sticky header" icon="thumbtack">
+    Function/class signature stays visible while scrolling
+  </Card>
+  <Card title="Performance optimized" icon="gauge-high">
+    Disabled for files over 200KB
+  </Card>
+  <Card title="Visual separator" icon="minus">
+    Clear horizontal line separates context from content
+  </Card>
+  <Card title="Smart activation" icon="brain">
+    Only shows for scopes with 20+ lines
+  </Card>
+</CardGroup>
+
+### Context example
+
+When scrolling inside a long function:
+
+```
+──────────────────────────────────────────────
+  42 | function processUserData(data) {
+──────────────────────────────────────────────
+  68 |   // Current line visible here
+  69 |   return result;
+```
+
+## Indentation
+
+Treesitter-based indentation:
+
+```lua lua/plugins/treesitter.lua
+indent = {
+  enable = true,
+}
+```
+
+Provides better indentation for complex expressions and nested structures.
+
+## Incremental selection
+
+Expand selection based on syntax tree:
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<leader>ss` | Init selection | Start incremental selection |
+| `<leader>si` | Increment node | Expand to parent node |
+| `<leader>sc` | Increment scope | Expand to scope |
+| `<leader>sn` | Decrement node | Shrink to child node |
+
+```lua lua/plugins/treesitter.lua
+incremental_selection = {
+  enable = true,
+  keymaps = {
+    init_selection = "<leader>ss",
+    node_incremental = "<leader>si",
+    scope_incremental = "<leader>sc",
+    node_decremental = "<leader>sn",
+  },
+}
+```
+
+### Example workflow
+
+<Steps>
+  <Step title="Start selection">
+    Press `<leader>ss` with cursor on a variable name
+    Selects: `variable`
+  </Step>
+  <Step title="Expand once">
+    Press `<leader>si`
+    Selects: `variable.property`
+  </Step>
+  <Step title="Expand again">
+    Press `<leader>si`
+    Selects: `const x = variable.property`
+  </Step>
+  <Step title="Expand to scope">
+    Press `<leader>sc`
+    Selects: entire function body
+  </Step>
+</Steps>
+
+## Treesitter modules
+
+The configuration uses `treesitter-modules.nvim` for better module organization:
+
+```lua lua/plugins/treesitter.lua
+{
+  "MeanderingProgrammer/treesitter-modules.nvim",
+  dependencies = { "nvim-treesitter/nvim-treesitter" },
+  opts = { ... },
+}
+```
+
+This provides the same configuration interface as the official plugin but with improved stability.
+
+## Commands
+
+<Accordion title=":TSInstall <language>">
+  Install parser for specific language:
+  ```vim
+  :TSInstall python
+  :TSInstall rust
+  ```
+</Accordion>
+
+<Accordion title=":TSUpdate">
+  Update all installed parsers:
+  ```vim
+  :TSUpdate
+  ```
+</Accordion>
+
+<Accordion title=":TSModuleInfo">
+  Show status of all Treesitter modules:
+  ```vim
+  :TSModuleInfo
+  ```
+</Accordion>
+
+<Accordion title=":InspectTree">
+  Open Treesitter syntax tree inspector:
+  ```vim
+  :InspectTree
+  ```
+  Shows the parsed syntax tree for current buffer.
+</Accordion>
+
+## Toggle Treesitter
+
+Disable/enable Treesitter highlighting:
+
+```vim
+<leader>uT
+```
+
+This toggle is provided by Snacks.nvim.
+
+## Performance tips
+
+<CardGroup cols={2}>
+  <Card title="Large files" icon="file">
+    Automatically disabled for files over 100KB
+  </Card>
+  <Card title="Context" icon="window-maximize">
+    Context disabled for files over 200KB
+  </Card>
+  <Card title="Minimal highlighting" icon="palette">
+    No additional vim regex highlighting
+  </Card>
+  <Card title="Selective context" icon="filter">
+    Context only shows for scopes with 20+ lines
+  </Card>
+</CardGroup>
+
+## Related plugins
+
+- **nvim-ts-autotag**: Auto-close HTML/JSX tags (see [Editing plugins](/plugins/editing))
+- **nvim-ts-context-commentstring**: Context-aware comments (see [Editing plugins](/plugins/editing))
+- **Blink.cmp**: Uses Treesitter for smarter completions (see [Completions](/plugins/completions))

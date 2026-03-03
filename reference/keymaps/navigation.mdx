@@ -1,0 +1,288 @@
+---
+title: Navigation keymaps
+description: File and buffer navigation with pickers and explorers
+---
+
+Navigation keymaps for finding files, switching buffers, and browsing the filesystem using Snacks pickers and file explorers.
+
+<Info>
+Most navigation keymaps use Snacks pickers with fuzzy finding, live preview, and frecency-based sorting for faster access to frequently used files.
+</Info>
+
+## File pickers
+
+Find and open files quickly with fuzzy matching.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<leader><leader>` | normal | Smart find files (ivy layout) |
+| `<leader>ff` | normal | Find files (ivy_taller layout) |
+| `<leader>fr` | normal | Recent files |
+| `<leader>fp` | normal | Projects |
+| `<leader>nc` | normal | Nvim config files |
+
+<Note>
+`<leader><leader>` uses smart detection to choose the best finder based on context. It's the fastest way to open files in most situations.
+</Note>
+
+## Buffer navigation
+
+Switch between open buffers efficiently.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<leader>jk` | normal | Buffers (picker with delete support) |
+| `<Left>` | normal | Previous buffer (cycle) |
+| `<Right>` | normal | Next buffer (cycle) |
+| `<leader>bd` | normal | Delete buffer (Snacks) |
+
+<Info>
+The buffers picker (`<leader>jk`) opens in normal mode (not insert) and supports deleting buffers with `d`. See `lua/plugins/snacks.lua:38`.
+</Info>
+
+## Content search
+
+Search file contents across the project.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<leader>fa` | normal | Find all (live grep) |
+| `<leader>fv` | normal, visual | Grep word under cursor or selection |
+
+<Note>
+`<leader>fa` uses the ivy_split layout, or dashboard_ivy_split when opened from the dashboard. See `lua/plugins/snacks.lua:64`.
+</Note>
+
+## File explorer
+
+Browse the filesystem with tree-based navigation.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<M-e>` | normal | Toggle Snacks file explorer |
+
+<Info>
+The Snacks explorer shows hidden files by default, includes diagnostic indicators, and auto-opens folders with diagnostics. See `lua/plugins/snacks.lua:489`.
+</Info>
+
+### Explorer features
+
+- Auto-close when opening files
+- Diagnostic integration
+- Line numbers in file list
+- Replaces netrw by default
+
+```lua
+explorer = {
+  replace_netrw = true,
+  diagnostics = true,
+  auto_close = true,
+  diagnostics_open = true,
+}
+```
+
+See `lua/plugins/snacks.lua:517`.
+
+## Picker layouts
+
+Snacks pickers support multiple layouts with different visual styles.
+
+| Layout | Description | Used by |
+|--------|-------------|----------|
+| `ivy_taller` | Bottom panel with preview | `<leader>ff`, `<leader>jk` |
+| `ivy_split` | Split view with preview | `<leader>fa`, `grp` |
+| `select` | Compact selection list | `<leader>:` |
+| `default` | Full-screen with preview | `<M-S-k>` |
+
+<Note>
+Press `<M-p>` inside any picker to cycle through available layouts. See `lua/plugins/snacks.lua:572`.
+</Note>
+
+## Picker navigation
+
+Common keymaps available inside all pickers.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<Esc>` | normal, insert | Close picker |
+| `<M-p>` | normal, insert | Cycle layouts |
+| `J` | normal | Preview scroll down |
+| `K` | normal | Preview scroll up |
+| `H` | normal | Preview scroll left |
+| `L` | normal | Preview scroll right |
+| `<Tab>` | normal, insert | Focus preview window |
+
+<Info>
+When focused on the preview window, press `<Esc>` to return focus to the input field. See `lua/plugins/snacks.lua:580`.
+</Info>
+
+## Search and history
+
+Browse command and search history.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<leader>:` | normal | Command history |
+| `<leader>s/` | normal | Search history |
+| `<leader>sr` | normal | Resume last picker |
+
+## Reference navigation
+
+Jump to word references across files.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<leader>fn` | normal | Next reference |
+| `<leader>fN` | normal | Previous reference |
+
+<Note>
+Reference navigation uses the Snacks words feature to highlight and jump between occurrences of the word under the cursor.
+</Note>
+
+## Specialized pickers
+
+Additional pickers for specific use cases.
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<M-S-k>` | normal | Keymaps picker |
+| `<leader>sj` | normal | Jumps |
+| `<leader>sm` | normal | Marks |
+| `<leader>s"` | normal | Registers |
+| `<leader>su` | normal | Undo history |
+| `<leader>ii` | normal | Icons |
+
+## Picker configuration
+
+<Tabs>
+  <Tab title="Frecency">
+    Pickers use frecency-based sorting to prioritize frequently and recently used files:
+    
+    ```lua
+    matcher = {
+      frecency = true,
+    }
+    ```
+    
+    See `lua/plugins/snacks.lua:555`.
+  </Tab>
+  
+  <Tab title="File formatting">
+    File pickers display filename before path with truncation:
+    
+    ```lua
+    formatters = {
+      file = {
+        filename_first = true,
+        truncate = 80,
+      },
+    }
+    ```
+    
+    See `lua/plugins/snacks.lua:593`.
+  </Tab>
+  
+  <Tab title="Exclusions">
+    Generated files are excluded from search results:
+    
+    ```lua
+    exclude = {
+      "*.pb",
+      "*.gw",
+      "*.pb.go",
+      "*.pb.gw.go",
+      "*.pb.validate.go",
+      "*.swagger.json",
+      ".git",
+      "node_modules",
+    }
+    ```
+    
+    See `lua/plugins/snacks.lua:558`.
+  </Tab>
+  
+  <Tab title="Preview window">
+    Preview windows show line numbers and syntax highlighting:
+    
+    ```lua
+    preview = {
+      wo = {
+        number = true,
+        relativenumber = true,
+        signcolumn = "yes",
+        wrap = false,
+      },
+    }
+    ```
+    
+    See `lua/plugins/snacks.lua:584`.
+  </Tab>
+</Tabs>
+
+## Buffer deletion in picker
+
+The buffers picker supports in-picker deletion:
+
+```lua
+win = {
+  input = {
+    keys = {
+      ["d"] = "bufdelete",
+    },
+  },
+  list = { 
+    keys = { 
+      ["d"] = "bufdelete" 
+    } 
+  },
+}
+```
+
+Press `d` on any buffer in the list to delete it without leaving the picker. See `lua/plugins/snacks.lua:52`.
+
+## Explorer keymaps
+
+Inside the Snacks explorer, additional keymaps are available:
+
+| Key | Mode | Description |
+|-----|------|-------------|
+| `<a-a>` | normal, insert | Send to Sidekick |
+
+<Info>
+Explorer keymaps can be customized in the `win.input.keys` configuration at `lua/plugins/snacks.lua:531`.
+</Info>
+
+## Workflow tips
+
+<Info>
+For best results, use `<leader><leader>` for quick file access, `<leader>fa` for content search, and `<leader>jk` for buffer switching.
+</Info>
+
+### Efficient navigation patterns
+
+1. **Find file by name**: `<leader>ff` → type partial name → `<CR>`
+2. **Search code**: `<leader>fa` → type pattern → browse results
+3. **Recent files**: `<leader>fr` → select from MRU list
+4. **Switch buffers**: `<leader>jk` → type buffer name or use arrows
+5. **Explore filesystem**: `<M-e>` → navigate tree structure
+
+<Note>
+All pickers support fuzzy matching, so you don't need to type exact names. For example, typing `usrmod` will match `user_model.ts`.
+</Note>
+
+## Hidden files
+
+Both the file picker and explorer show hidden files by default:
+
+```lua
+sources = {
+  files = {
+    hidden = true,
+  },
+}
+explorer = {
+  show_hidden = true,
+}
+```
+
+See `lua/plugins/snacks.lua:514` and `lua/plugins/snacks.lua:491`.

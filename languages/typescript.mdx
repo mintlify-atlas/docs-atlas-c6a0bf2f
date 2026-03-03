@@ -1,0 +1,376 @@
+---
+title: TypeScript/JavaScript configuration
+description: TypeScript and JavaScript language support with tsgo LSP and enhanced tooling
+---
+
+This configuration provides comprehensive TypeScript/JavaScript support using the tsgo LSP server (Microsoft's native TypeScript server), along with formatters and linters.
+
+## Language server
+
+The configuration uses **tsgo** instead of ts_ls:
+
+```lua
+-- From lua/plugins/lsp/init.lua:45
+vim.lsp.enable({
+  "tsgo", -- TypeScript/JavaScript (native server from Microsoft)
+})
+```
+
+<Info>
+tsgo is Microsoft's native TypeScript server. To switch to ts_ls, rename `after/lsp/tsgo.lua` to `tsgo.lua.bak` and `ts_ls.lua.bak` to `ts_ls.lua`.
+</Info>
+
+## tsgo configuration
+
+Custom configuration is in `after/lsp/tsgo.lua`:
+
+### Memory and capabilities
+
+```lua
+-- From after/lsp/tsgo.lua:3
+return {
+  capabilities = {
+    workspace = {
+      didChangeWatchedFiles = {
+        dynamicRegistration = true,
+      },
+    },
+  },
+  init_options = {
+    maxTsServerMemory = 8192,
+  },
+}
+```
+
+### Completions and auto-imports
+
+```lua
+-- From after/lsp/tsgo.lua:16
+suggest = {
+  autoImports = true,
+  includeAutomaticOptionalChainCompletions = true,
+  includeCompletionsForImportStatements = true,
+  classMemberSnippets = { enabled = true },
+  objectLiteralMethodSnippets = { enabled = true },
+}
+```
+
+### Import preferences
+
+```lua
+-- From after/lsp/tsgo.lua:25
+preferences = {
+  importModuleSpecifierPreference = "shortest", -- "shortest" | "project-relative" | "relative" | "non-relative"
+  importModuleSpecifierEnding = "auto", -- "auto" | "minimal" | "index" | "js"
+  includePackageJsonAutoImports = "auto",
+  preferTypeOnlyAutoImports = false,
+  quoteStyle = "auto", -- "auto" | "double" | "single"
+}
+```
+
+### Organize imports
+
+```lua
+-- From after/lsp/tsgo.lua:32
+organizeImports = {
+  typeOrder = "last", -- "auto" | "last" | "first" | "inline"
+  caseSensitivity = "auto", -- "auto" | "caseInsensitive" | "caseSensitive"
+}
+```
+
+### Code lens
+
+```lua
+-- From after/lsp/tsgo.lua:42
+implementationsCodeLens = {
+  enabled = true,
+  showOnInterfaceMethods = true,
+  showOnAllClassMethods = true,
+},
+referencesCodeLens = {
+  enabled = true,
+  showOnAllFunctions = true,
+}
+```
+
+Code lens shows:
+- Implementation counts on interfaces and classes
+- Reference counts on functions
+
+Trigger code lens with `<leader>cl`.
+
+### Inlay hints
+
+```lua
+-- From after/lsp/tsgo.lua:52
+inlayHints = {
+  parameterNames = {
+    enabled = "all", -- "none" | "literals" | "all"
+    suppressWhenArgumentMatchesName = false,
+  },
+  parameterTypes = {
+    enabled = true,
+  },
+  variableTypes = {
+    enabled = true,
+    suppressWhenTypeMatchesName = false,
+  },
+  propertyDeclarationTypes = {
+    enabled = true,
+  },
+  functionLikeReturnTypes = {
+    enabled = true,
+  },
+  enumMemberValues = {
+    enabled = true,
+  },
+}
+```
+
+Inlay hints are disabled by default. Toggle them with `<leader>ih`.
+
+## Error translation
+
+TypeScript errors are translated to plain English:
+
+```lua
+-- From lua/plugins/languages/typescript.lua:2
+{
+  "dmmulroy/ts-error-translator.nvim",
+  enabled = true,
+  opts = {
+    auto_attach = true,
+    servers = {
+      "tsgo",
+    },
+  },
+}
+```
+
+This plugin automatically translates cryptic TypeScript errors like:
+```
+TS2322: Type 'string' is not assignable to type 'number'.
+```
+
+Into more understandable explanations.
+
+## Formatting
+
+TypeScript/JavaScript files use Biome or Prettier:
+
+```lua
+-- From lua/plugins/formatter.lua:54
+javascript = { "biome-check", "prettier", stop_after_first = true },
+javascriptreact = { "biome-check", "prettier", stop_after_first = true },
+typescript = { "biome-check", "prettier", stop_after_first = true },
+typescriptreact = { "biome-check", "prettier", stop_after_first = true },
+```
+
+### Biome vs Prettier
+
+<CardGroup cols={2}>
+  <Card title="Biome" icon="bolt">
+    - Used when `biome.json` exists
+    - Faster than Prettier
+    - Also handles linting
+    - Runs safe fixes automatically
+  </Card>
+  <Card title="Prettier" icon="paintbrush">
+    - Fallback when no Biome config
+    - Widely adopted standard
+    - More configuration options
+    - Supports more file types
+  </Card>
+</CardGroup>
+
+**Installation:**
+```bash
+npm install -g @biomejs/biome prettier
+```
+
+## Linting
+
+Linting uses eslint_d:
+
+```lua
+-- From lua/plugins/linting.lua:74
+javascript = { "eslint_d" },
+javascriptreact = { "eslint_d" },
+typescript = { "eslint_d" },
+typescriptreact = { "eslint_d" },
+```
+
+Trigger linting with `<leader>ll`.
+
+**Installation:**
+```bash
+npm install -g eslint_d
+```
+
+<Note>
+If you have `biome.json`, the Biome LSP also provides linting diagnostics automatically.
+</Note>
+
+## Biome LSP
+
+For projects using Biome, the Biome LSP is also enabled:
+
+```lua
+-- From lua/plugins/lsp/init.lua:47
+vim.lsp.enable({
+  "biome", -- Biome (linting/formatting for JS/TS/JSON - only activates with biome.json)
+})
+```
+
+The Biome LSP:
+- Only activates when `biome.json` exists
+- Provides real-time linting
+- Offers quick fixes for lint errors
+- Works alongside tsgo
+
+## Angular support
+
+Angular projects get additional language service:
+
+```lua
+-- From lua/plugins/lsp/init.lua:46
+vim.lsp.enable({
+  "angularls", -- Angular Language Service (template intelligence)
+})
+```
+
+Requires `@angular/language-server` to be installed:
+
+```bash
+npm install -g @angular/language-server
+```
+
+## Common workflows
+
+### Auto-import
+
+1. Type a symbol that's not imported
+2. Press `ga` or `<leader>ca` for code actions
+3. Select "Add import from..."
+
+### Organize imports
+
+1. Press `ga` or `<leader>ca`
+2. Select "Organize Imports"
+
+Or configure it to run on save via LSP.
+
+### Rename symbol
+
+1. Place cursor on symbol
+2. Press `<leader>rn`
+3. Type new name
+4. Press Enter
+
+Renames across all files in the project.
+
+### View references
+
+1. Place cursor on symbol
+2. Press `gr` (uses Snacks picker)
+
+Shows all references with preview.
+
+### Go to definition
+
+1. Place cursor on symbol
+2. Press `gd` (uses Snacks picker)
+
+Jumps to definition or shows list if multiple.
+
+## Keymaps
+
+All standard LSP keymaps work:
+
+| Keymap | Action |
+|--------|--------|
+| `K` | Hover documentation |
+| `<C-k>` | Signature help |
+| `gd` | Go to definition |
+| `gr` | Find references |
+| `gi` | Go to implementation |
+| `gt` | Go to type definition |
+| `ga` | Code action |
+| `<leader>ca` | Code action (enhanced UI) |
+| `<leader>rn` | Rename symbol |
+| `<leader>cl` | Run code lens |
+| `<leader>ih` | Toggle inlay hints |
+| `<leader>fb` | Format buffer |
+| `<leader>ll` | Lint file |
+| `]d` / `[d` | Next/prev diagnostic |
+
+## Installation summary
+
+<Steps>
+  <Step title="Install TypeScript and tsserver">
+    ```bash
+    npm install -g typescript-language-server typescript
+    ```
+  </Step>
+  <Step title="Install formatters">
+    ```bash
+    npm install -g @biomejs/biome prettier
+    ```
+  </Step>
+  <Step title="Install linters">
+    ```bash
+    npm install -g eslint_d
+    ```
+  </Step>
+  <Step title="Optional: Angular support">
+    ```bash
+    npm install -g @angular/language-server
+    ```
+  </Step>
+  <Step title="Optional: Biome LSP">
+    Create `biome.json` in your project root to enable Biome LSP.
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### Server not starting
+
+1. Check TypeScript is installed: `typescript-language-server --version`
+2. Run `:LspInfoCustom` to see client status
+3. Check logs: `:LspLog`
+
+### Auto-imports not working
+
+1. Verify `autoImports` is enabled in `after/lsp/tsgo.lua:18`
+2. Check if you're in a TypeScript project (has `tsconfig.json`)
+3. Restart LSP: `:LspRestart`
+
+### Slow performance
+
+1. Check `maxTsServerMemory` in `after/lsp/tsgo.lua:12`
+2. Disable inlay hints: `<leader>ih`
+3. Check if project is very large - consider tsconfig.json optimizations
+
+### Formatting not working
+
+1. Check formatter is installed: `biome --version` or `prettier --version`
+2. Run `:ConformInfo` to see formatter status
+3. For Biome, ensure `biome.json` exists if you want Biome formatting
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Go configuration" href="/languages/go" icon="code">
+    Configure Go language support
+  </Card>
+  <Card title="Lua configuration" href="/languages/lua" icon="code">
+    Configure Lua language support
+  </Card>
+  <Card title="Formatting" href="/languages/formatting" icon="paintbrush">
+    Learn more about formatters
+  </Card>
+  <Card title="Linting" href="/languages/linting" icon="shield-check">
+    Learn more about linters
+  </Card>
+</CardGroup>

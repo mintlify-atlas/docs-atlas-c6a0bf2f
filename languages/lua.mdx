@@ -1,0 +1,394 @@
+---
+title: Lua language configuration
+description: Lua language support with lua_ls and enhanced Neovim development tools
+---
+
+This configuration provides comprehensive Lua support with lua_ls (the Lua language server) and special enhancements for Neovim plugin development.
+
+## Language server
+
+The lua_ls language server is enabled:
+
+```lua
+-- From lua/plugins/lsp/init.lua:43
+vim.lsp.enable({
+  "lua_ls", -- Lua
+})
+```
+
+## lua_ls configuration
+
+Custom configuration is in `after/lsp/lua_ls.lua`:
+
+```lua
+-- From after/lsp/lua_ls.lua:1
+return {
+  settings = {
+    Lua = {
+      diagnostics = {
+        globals = { "vim" },
+        disable = { "inject-field", "undefined-field", "missing-fields" },
+      },
+      runtime = { version = "LuaJIT" },
+      workspace = {
+        library = { vim.env.VIMRUNTIME },
+        checkThirdParty = false,
+      },
+      telemetry = { enable = false },
+    },
+  },
+}
+```
+
+### Diagnostics
+
+```lua
+-- From after/lsp/lua_ls.lua:4
+diagnostics = {
+  globals = { "vim" },
+  disable = { "inject-field", "undefined-field", "missing-fields" },
+}
+```
+
+**Configured globals:**
+- `vim` - Neovim's global API object
+
+**Disabled diagnostics:**
+- `inject-field` - Can be noisy for dynamic tables
+- `undefined-field` - Often false positives with metatables
+- `missing-fields` - Annoying for partial table definitions
+
+### Runtime
+
+```lua
+-- From after/lsp/lua_ls.lua:8
+runtime = { version = "LuaJIT" }
+```
+
+Configured for LuaJIT (used by Neovim), not standard Lua.
+
+### Workspace
+
+```lua
+-- From after/lsp/lua_ls.lua:9
+workspace = {
+  library = { vim.env.VIMRUNTIME },
+  checkThirdParty = false,
+}
+```
+
+**Library:**
+Includes Neovim's runtime files for API definitions and documentation.
+
+**Third-party checking:**
+Disabled to avoid prompts about workspace configuration.
+
+### Telemetry
+
+```lua
+-- From after/lsp/lua_ls.lua:13
+telemetry = { enable = false }
+```
+
+Telemetry is disabled for privacy.
+
+## Enhanced Neovim development
+
+The lazydev.nvim plugin provides enhanced Lua development:
+
+```lua
+-- From lua/plugins/lsp/extras.lua:2
+{
+  "folke/lazydev.nvim",
+  ft = "lua",
+  opts = {
+    library = {
+      { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+      { path = "snacks.nvim", words = { "Snacks" } },
+    },
+  },
+}
+```
+
+### Features
+
+<CardGroup cols={2}>
+  <Card title="Type definitions" icon="file-code">
+    Proper types for Neovim API, vim.uv (libuv), and plugins
+  </Card>
+  <Card title="Auto-completion" icon="sparkles">
+    Intelligent completions for Neovim functions and modules
+  </Card>
+  <Card title="Documentation" icon="book">
+    Hover documentation from Neovim's help system
+  </Card>
+  <Card title="Library support" icon="boxes-stacked">
+    Type support for common plugins like Snacks
+  </Card>
+</CardGroup>
+
+### Configured libraries
+
+**vim.uv (libuv):**
+```lua
+{ path = "${3rd}/luv/library", words = { "vim%.uv" } }
+```
+
+Provides types for `vim.uv` - Neovim's libuv bindings for async I/O.
+
+**Snacks.nvim:**
+```lua
+{ path = "snacks.nvim", words = { "Snacks" } }
+```
+
+Provides types for the Snacks plugin used in this config.
+
+## Formatting
+
+Lua files are formatted with stylua:
+
+```lua
+-- From lua/plugins/formatter.lua:44
+lua = { "stylua" }
+```
+
+**Installation:**
+```bash
+cargo install stylua
+# or
+brew install stylua
+```
+
+### stylua configuration
+
+The configuration includes a `stylua.toml` file in the root directory for consistent formatting. Format-on-save is enabled by default.
+
+Manually format with `<leader>fb`.
+
+## No linter configured
+
+Lua doesn't have a linter configured by default. lua_ls provides sufficient diagnostics for most use cases.
+
+If you need additional linting, you can add luacheck:
+
+```lua
+-- Add to lua/plugins/linting.lua
+lua = { "luacheck" },
+```
+
+**Installation:**
+```bash
+brew install luacheck
+# or
+luarocks install luacheck
+```
+
+## Common workflows
+
+### Exploring Neovim API
+
+1. Type `vim.`
+2. See autocomplete suggestions for all vim APIs
+3. Select a function
+4. Press `K` to see documentation
+
+### Checking vim.uv functions
+
+1. Type `vim.uv.`
+2. Autocomplete shows all libuv functions
+3. Hover over any function for documentation
+
+### Working with plugins
+
+1. Type plugin name (e.g., `Snacks.`)
+2. See plugin API in autocomplete
+3. Get type checking for plugin functions
+
+### Fixing diagnostics
+
+If you see false positive diagnostics:
+
+1. Add to disabled diagnostics in `after/lsp/lua_ls.lua:5`
+2. Or use `---@diagnostic disable-next-line: <diagnostic-name>` in code
+
+## Keymaps
+
+All standard LSP keymaps work:
+
+| Keymap | Action |
+|--------|--------|
+| `K` | Hover documentation (shows :help) |
+| `<C-k>` | Signature help |
+| `gd` | Go to definition |
+| `gr` | Find references |
+| `gi` | Go to implementation |
+| `ga` | Code action |
+| `<leader>rn` | Rename symbol |
+| `<leader>fb` | Format with stylua |
+| `]d` / `[d` | Next/prev diagnostic |
+
+## Annotations
+
+lua_ls supports LSP annotations for better type checking:
+
+### Type annotations
+
+```lua
+---@param name string The user's name
+---@param age number The user's age
+---@return string greeting A personalized greeting
+function greet(name, age)
+  return string.format("Hello %s, you are %d years old", name, age)
+end
+```
+
+### Class definitions
+
+```lua
+---@class User
+---@field name string
+---@field age number
+---@field email string?
+
+---@type User
+local user = {
+  name = "John",
+  age = 30,
+}
+```
+
+### Generic types
+
+```lua
+---@generic T
+---@param list T[]
+---@return T?
+function first(list)
+  return list[1]
+end
+```
+
+### Disabling diagnostics
+
+```lua
+---@diagnostic disable-next-line: undefined-field
+local value = some_table.dynamic_field
+
+---@diagnostic disable: undefined-global
+local x = undefined_var
+---@diagnostic enable: undefined-global
+```
+
+## Installation summary
+
+<Steps>
+  <Step title="Install lua_ls">
+    ```bash
+    brew install lua-language-server
+    ```
+  </Step>
+  <Step title="Install stylua">
+    ```bash
+    cargo install stylua
+    # or
+    brew install stylua
+    ```
+  </Step>
+  <Step title="Optional: Install luacheck">
+    ```bash
+    brew install luacheck
+    ```
+  </Step>
+  <Step title="Verify installation">
+    ```bash
+    lua-language-server --version
+    stylua --version
+    ```
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### lua_ls not starting
+
+1. Check it's installed: `lua-language-server --version`
+2. Run `:LspInfoCustom` to see client status
+3. Check logs: `:LspLog`
+
+### Missing Neovim API completions
+
+1. Verify `vim.env.VIMRUNTIME` is set correctly
+2. Check lazydev.nvim is loaded: `:Lazy`
+3. Restart LSP: `:LspRestart`
+
+### False positive diagnostics
+
+1. Add diagnostic to disable list in `after/lsp/lua_ls.lua:5`
+2. Use `---@diagnostic disable-next-line:` comments
+3. Consider if the diagnostic is actually valid
+
+### stylua not formatting
+
+1. Check it's installed: `stylua --version`
+2. Run `:ConformInfo` to see formatter status
+3. Manually format: `<leader>fb`
+4. Check for `stylua.toml` in project root
+
+## Advanced configuration
+
+### Adding custom globals
+
+If you have custom globals in your config:
+
+```lua
+-- In after/lsp/lua_ls.lua
+diagnostics = {
+  globals = { "vim", "my_global", "another_global" },
+}
+```
+
+### Adding workspace libraries
+
+For plugin development:
+
+```lua
+-- In after/lsp/lua_ls.lua
+workspace = {
+  library = {
+    vim.env.VIMRUNTIME,
+    "${3rd}/luv/library",
+    "/path/to/plugin",
+  },
+}
+```
+
+### Configuring lazydev for more plugins
+
+```lua
+-- In lua/plugins/lsp/extras.lua
+opts = {
+  library = {
+    { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+    { path = "snacks.nvim", words = { "Snacks" } },
+    { path = "plenary.nvim", words = { "plenary" } },
+    { path = "telescope.nvim", words = { "telescope" } },
+  },
+}
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="TypeScript" href="/languages/typescript" icon="code">
+    TypeScript/JavaScript configuration
+  </Card>
+  <Card title="Go" href="/languages/go" icon="code">
+    Go language configuration
+  </Card>
+  <Card title="LSP setup" href="/languages/lsp-setup" icon="server">
+    Detailed LSP configuration
+  </Card>
+  <Card title="Formatting" href="/languages/formatting" icon="paintbrush">
+    Learn more about formatters
+  </Card>
+</CardGroup>

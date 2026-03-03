@@ -1,0 +1,290 @@
+---
+title: Blink.cmp completion setup
+description: Intelligent code completion with Blink.cmp, including configuration for LSP, snippets, and database completions
+---
+
+This configuration uses [blink.cmp](https://github.com/saghen/blink.cmp) for fast, intelligent code completion with LSP integration, snippet support, and specialized sources.
+
+## Overview
+
+Blink.cmp is configured in `lua/plugins/completions.lua` with:
+
+- Super-tab keybindings for intuitive navigation
+- Ghost text for inline suggestions
+- Auto-brackets for functions and methods
+- Database completion integration
+- LazyDev integration for Neovim Lua API completions
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Super-tab preset" icon="keyboard">
+    Tab and Shift-Tab for navigation with smart fallback
+  </Card>
+  <Card title="Ghost text" icon="ghost">
+    Inline completion previews as you type
+  </Card>
+  <Card title="Auto-brackets" icon="brackets-curly">
+    Automatic bracket insertion for functions
+  </Card>
+  <Card title="LSP integration" icon="server">
+    Completions from all attached LSP servers
+  </Card>
+</CardGroup>
+
+## Keybindings
+
+### Navigation
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<Tab>` | Next item | Move to next completion (super-tab) |
+| `<S-Tab>` | Previous item | Move to previous completion |
+| `<C-j>` | Next item | Alternative: move to next |
+| `<C-k>` | Previous item | Alternative: move to previous |
+| `<CR>` | Accept | Accept selected completion |
+
+<Info>The super-tab preset intelligently handles Tab for both completion navigation and snippet jumping.</Info>
+
+## Configuration
+
+### Keymap setup
+
+```lua lua/plugins/completions.lua
+keymap = {
+  preset = "super-tab",
+  ["<C-j>"] = { "select_next" },
+  ["<C-k>"] = { "select_prev" },
+}
+```
+
+### Completion menu
+
+The completion menu uses a rounded border with custom column layout:
+
+```lua lua/plugins/completions.lua
+completion = {
+  menu = {
+    auto_show = true,
+    border = "rounded",
+    scrollbar = false,
+    scrolloff = 1,
+    draw = {
+      padding = 1,
+      gap = 1,
+      columns = {
+        { "kind_icon" },
+        { "label", "label_description", gap = 1 },
+        { "kind" },
+        { "source_name" },
+      },
+    },
+  },
+}
+```
+
+### Ghost text
+
+Ghost text shows completion previews inline:
+
+```lua lua/plugins/completions.lua
+ghost_text = {
+  enabled = true,
+  show_with_menu = false,
+  show_without_selection = false, -- only show when item is selected
+}
+```
+
+<Warning>Ghost text only appears when you have a completion item selected, preventing visual clutter.</Warning>
+
+### Documentation window
+
+Automatic documentation with syntax highlighting:
+
+```lua lua/plugins/completions.lua
+documentation = {
+  auto_show = true,
+  auto_show_delay_ms = 200,
+  treesitter_highlighting = true,
+  window = {
+    border = "rounded",
+    scrollbar = true,
+    winhighlight = "Normal:BlinkCmpDoc,FloatBorder:BlinkCmpDocBorder,EndOfBuffer:BlinkCmpDoc",
+  },
+}
+```
+
+## Completion sources
+
+Multiple sources provide completions from different contexts:
+
+### Default sources
+
+```lua lua/plugins/completions.lua
+sources = {
+  default = { "lazydev", "lsp", "path", "snippets", "buffer" },
+}
+```
+
+<Steps>
+  <Step title="LazyDev">
+    Provides completions for Neovim Lua API (vim.*, require(), etc.) with higher priority (score_offset = 100)
+  </Step>
+  <Step title="LSP">
+    Completions from all attached LSP servers with support for markdown_oxide keyword patterns
+  </Step>
+  <Step title="Path">
+    File path completions for require statements and file paths
+  </Step>
+  <Step title="Snippets">
+    Custom snippets from `~/.config/nvim/after/snippets`
+  </Step>
+  <Step title="Buffer">
+    Words from the current buffer and other open buffers
+  </Step>
+</Steps>
+
+### Database completions
+
+Special configuration for SQL files:
+
+```lua lua/plugins/completions.lua
+per_filetype = {
+  sql = { "dadbod", "snippets", "buffer" },
+  mysql = { "dadbod", "snippets", "buffer" },
+  plpgsql = { "dadbod", "snippets", "buffer" },
+}
+```
+
+<Info>When editing SQL files, completions come from vim-dadbod for table/column names from your connected databases.</Info>
+
+### Provider configuration
+
+```lua lua/plugins/completions.lua
+providers = {
+  lazydev = { 
+    name = "LazyDev", 
+    module = "lazydev.integrations.blink", 
+    score_offset = 100 
+  },
+  dadbod = { 
+    name = "Dadbod", 
+    module = "vim_dadbod_completion.blink" 
+  },
+  snippets = {
+    opts = {
+      search_paths = { vim.fn.stdpath("config") .. "/after/snippets" },
+    },
+  },
+  lsp = {
+    name = "LSP",
+    module = "blink.cmp.sources.lsp",
+    opts = {
+      markdown_oxide = {
+        keyword_pattern = [[\(\k\| \|\/\|#\)\+]],
+      },
+    },
+  },
+}
+```
+
+## Function signatures
+
+Signature help appears automatically when typing function arguments:
+
+```lua lua/plugins/completions.lua
+signature = {
+  enabled = true,
+  window = {
+    show_documentation = true,
+    border = "rounded",
+  },
+}
+```
+
+## Auto-brackets
+
+Functions and methods automatically insert brackets:
+
+```lua lua/plugins/completions.lua
+accept = {
+  auto_brackets = {
+    enabled = true,
+  },
+}
+```
+
+When you accept a function completion, brackets are added automatically:
+- `print` → `print(|)` (cursor inside brackets)
+- `require` → `require("|")`
+
+## Command-line completion
+
+Command-line completion is disabled in favor of mini.cmdline:
+
+```lua lua/plugins/completions.lua
+cmdline = {
+  enabled = false, -- mini.cmdline has better options, with previews
+}
+```
+
+<Note>See the mini.nvim configuration for command-line completion with live previews.</Note>
+
+## Performance
+
+Blink.cmp uses Rust-based fuzzy matching for speed:
+
+```lua lua/plugins/completions.lua
+fuzzy = { implementation = "prefer_rust_with_warning" }
+```
+
+## Dependencies
+
+```lua lua/plugins/completions.lua
+dependencies = {
+  "folke/lazydev.nvim",
+  "nvim-mini/mini.nvim",
+}
+```
+
+<CardGroup cols={2}>
+  <Card title="LazyDev" icon="code">
+    Provides Neovim Lua API completions for plugin development
+  </Card>
+  <Card title="Mini.nvim" icon="cube">
+    Provides icons and additional utilities
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<Accordion title="Completions not appearing">
+  1. Check LSP is attached: `:LspInfo`
+  2. Verify sources are loaded: Check for errors in `:messages`
+  3. Try triggering manually with `<C-Space>` if configured
+</Accordion>
+
+<Accordion title="Ghost text not showing">
+  Ghost text only appears when:
+  - A completion item is selected
+  - The menu is not open (or `show_with_menu = true`)
+  
+  This is intentional to reduce visual clutter.
+</Accordion>
+
+<Accordion title="Database completions missing">
+  1. Ensure vim-dadbod and vim-dadbod-completion are installed
+  2. Connect to a database using `:DBUI`
+  3. Verify the buffer filetype is set to `sql`, `mysql`, or `plpgsql`
+</Accordion>
+
+## Related plugins
+
+<CardGroup cols={2}>
+  <Card title="Editing helpers" icon="pen-to-square" href="/plugins/editing">
+    Autopairs and snippet navigation
+  </Card>
+  <Card title="LSP configuration" icon="server" href="/api-reference/lsp">
+    LSP server setup and configuration
+  </Card>
+</CardGroup>

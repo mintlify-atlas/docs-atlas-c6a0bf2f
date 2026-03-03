@@ -1,0 +1,322 @@
+---
+title: nvim-lint configuration
+description: Asynchronous linting with filetype-specific linter support
+---
+
+## Overview
+
+[nvim-lint](https://github.com/mfussenegger/nvim-lint) provides asynchronous linting with support for multiple linters per filetype. Unlike automatic formatting, linting is triggered manually or on specific events.
+
+**Configuration file:** `lua/plugins/linting.lua:7`
+
+## Installation
+
+<Warning>
+  All linters must be installed globally. See the installation documentation for platform-specific instructions.
+</Warning>
+
+<Info>
+  Biome linting is handled via LSP (see `lua/plugins/lsp/init.lua`) and only activates when a `biome.json` file exists in the project.
+</Info>
+
+## Manual linting trigger
+
+<Accordion title="Keymap">
+  <ParamField path="<leader>ll" type="keymap">
+    **Trigger linting** - Manually runs linters for the current buffer's filetype
+    
+    Shows notification with:
+    - List of linters being run (if configured)
+    - Warning if no linters are configured for the filetype
+  </ParamField>
+  
+  ```lua
+  function()
+    local lint = require("lint")
+    lint.try_lint()
+    local ft = vim.bo.filetype
+    local linters = lint.linters_by_ft[ft] or {}
+    if #linters > 0 then
+      vim.notify("Linting triggered: " .. table.concat(linters, ", "), vim.log.levels.INFO)
+    else
+      vim.notify("No linters configured for filetype: " .. ft, vim.log.levels.WARN)
+    end
+  end
+  ```
+  
+  <Note>
+    Linting is manual by default. Press `<leader>ll` to run linters on the current file.
+  </Note>
+</Accordion>
+
+## Linter configurations
+
+<Accordion title="golangci-lint (Go)">
+  Special configuration for golangci-lint with custom argument handling:
+  
+  <ParamField path="ignore_exitcode" type="boolean" default="true">
+    Prevents treating non-zero exit codes as errors (some linters exit with 1 when issues are found).
+  </ParamField>
+  
+  **Arguments:**
+  - `run` - Run linter
+  - `--output.json.path=stdout` - Output JSON to stdout (v2 format)
+  - `--output.text.path=` - Disable text output
+  - `--show-stats=false` - Disable statistics
+  - `-c=<config>` - Auto-detected config file path
+  - Working directory - Set to current file's directory
+  
+  **Config file detection:**
+  
+  Searches for configuration files in this order:
+  1. `.golangci.yaml`
+  2. `.golangci.yml`
+  3. `.golangci.toml`
+  4. `.golangci.json`
+  
+  Searches upward from the current file's directory until `$HOME`.
+  
+  ```lua
+  function()
+    local config_patterns = {
+      ".golangci.yaml", ".golangci.yml",
+      ".golangci.toml", ".golangci.json"
+    }
+    for _, pattern in ipairs(config_patterns) do
+      local config_file = vim.fs.find(pattern, {
+        upward = true,
+        path = vim.fn.expand("%:p:h"),
+        stop = vim.env.HOME,
+      })[1]
+      if config_file then
+        return "-c=" .. config_file
+      end
+    end
+    return nil
+  end
+  ```
+</Accordion>
+
+## Linters by filetype
+
+<Tabs>
+  <Tab title="JSON">
+    <ParamField path="linters_by_ft.json" type="string[]" default='["jsonlint"]'>
+      Uses **jsonlint** for JSON validation.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.jsonc" type="string[]" default='["jsonlint"]'>
+      Uses **jsonlint** for JSON with comments.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Go">
+    <ParamField path="linters_by_ft.go" type="string[]" default='["golangcilint"]'>
+      Uses **golangci-lint** - A fast, parallel Go linters runner.
+      
+      Supports custom configuration files and multiple built-in linters.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Shell scripts">
+    <ParamField path="linters_by_ft.sh" type="string[]" default='["shellcheck"]'>
+      Uses **shellcheck** for shell script analysis.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.bash" type="string[]" default='["shellcheck"]'>
+      Uses **shellcheck** for Bash script analysis.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.zsh" type="string[]" default='["shellcheck"]'>
+      Uses **shellcheck** for Zsh script analysis.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Docker">
+    <ParamField path="linters_by_ft.dockerfile" type="string[]" default='["hadolint"]'>
+      Uses **hadolint** for Dockerfile best practices and errors.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="YAML">
+    <ParamField path="linters_by_ft.yaml" type="string[]" default='["yamllint"]'>
+      Uses **yamllint** for YAML validation and style checking.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.yml" type="string[]" default='["yamllint"]'>
+      Uses **yamllint** for YAML validation and style checking.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="C/C++">
+    <ParamField path="linters_by_ft.c" type="string[]" default='["cppcheck"]'>
+      Uses **cppcheck** for static analysis of C code.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.cpp" type="string[]" default='["cppcheck"]'>
+      Uses **cppcheck** for static analysis of C++ code.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Markdown">
+    <ParamField path="linters_by_ft.markdown" type="string[]" default='["markdownlint-cli2"]'>
+      Uses **markdownlint-cli2** for Markdown style and syntax checking.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="TOML">
+    <ParamField path="linters_by_ft.toml" type="string[]" default='["tombi"]'>
+      Uses **tombi** for TOML validation.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="Protocol Buffers">
+    <ParamField path="linters_by_ft.proto" type="string[]" default='["buf_lint"]'>
+      Uses **buf lint** for Protocol Buffer linting.
+    </ParamField>
+  </Tab>
+  
+  <Tab title="JavaScript/TypeScript">
+    <ParamField path="linters_by_ft.javascript" type="string[]" default='["eslint_d"]'>
+      Uses **eslint_d** - Fast ESLint daemon for JavaScript.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.javascriptreact" type="string[]" default='["eslint_d"]'>
+      Uses **eslint_d** for JSX/React files.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.typescript" type="string[]" default='["eslint_d"]'>
+      Uses **eslint_d** for TypeScript.
+    </ParamField>
+    
+    <ParamField path="linters_by_ft.typescriptreact" type="string[]" default='["eslint_d"]'>
+      Uses **eslint_d** for TSX/React files.
+    </ParamField>
+    
+    <Note>
+      **eslint_d** uses its own root marker detection to find the correct `.eslintrc` configuration.
+      
+      Biome linting is handled via the LSP server when `biome.json` exists in the project.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Linter features
+
+<Accordion title="eslint_d (JavaScript/TypeScript)">
+  **eslint_d** is a daemon version of ESLint that provides:
+  
+  - Significantly faster linting (daemon stays running)
+  - Automatic project root detection
+  - Respects `.eslintrc`, `.eslintrc.json`, `eslint.config.js` configurations
+  - Works with all ESLint plugins
+  
+  <Info>
+    eslint_d automatically detects the project root by searching for ESLint config files.
+  </Info>
+</Accordion>
+
+<Accordion title="shellcheck (Shell scripts)">
+  **shellcheck** provides:
+  
+  - Syntax error detection
+  - Semantic issues (quoting, deprecated syntax, etc.)
+  - Best practices suggestions
+  - POSIX compliance checking
+  - Works with sh, bash, and zsh
+</Accordion>
+
+<Accordion title="hadolint (Dockerfiles)">
+  **hadolint** checks for:
+  
+  - Dockerfile syntax errors
+  - Best practices violations
+  - Security issues
+  - Performance problems
+  - Deprecated instructions
+</Accordion>
+
+<Accordion title="golangci-lint (Go)">
+  **golangci-lint** runs multiple linters in parallel:
+  
+  - Supports 50+ different Go linters
+  - Fast parallel execution
+  - Configurable via `.golangci.yaml`
+  - Caching for improved performance
+  - Auto-detects Go module root
+  
+  <Warning>
+    gopls has `staticcheck` disabled (see `after/lsp/gopls.lua:49`) to save CPU/memory. Use `<leader>ll` to run golangci-lint for comprehensive linting.
+  </Warning>
+</Accordion>
+
+<Accordion title="markdownlint-cli2 (Markdown)">
+  **markdownlint-cli2** provides:
+  
+  - Markdown style consistency
+  - Syntax validation
+  - Configurable rules via `.markdownlint.json`
+  - Automatic link checking
+  - Heading hierarchy validation
+</Accordion>
+
+## Usage patterns
+
+<Accordion title="Manual linting workflow">
+  1. Edit your file
+  2. Press `<leader>ll` to run linters
+  3. Review diagnostics in the diagnostic list
+  4. Fix issues
+  5. Repeat
+  
+  <Note>
+    Unlike formatting (which runs on save), linting is manual to avoid excessive CPU usage during active editing.
+  </Note>
+</Accordion>
+
+<Accordion title="Automatic linting (optional)">
+  To enable automatic linting on events, add an autocmd:
+  
+  ```lua
+  vim.api.nvim_create_autocmd({ "BufWritePost", "BufEnter" }, {
+    callback = function()
+      require("lint").try_lint()
+    end,
+  })
+  ```
+  
+  <Warning>
+    Automatic linting can increase CPU usage, especially with slow linters like golangci-lint.
+  </Warning>
+</Accordion>
+
+## Integration with LSP
+
+<Accordion title="LSP vs linters">
+  The configuration uses both LSP diagnostics and external linters:
+  
+  **LSP handles:**
+  - Real-time diagnostics during typing
+  - Language-specific errors and warnings
+  - Quick, incremental checks
+  
+  **External linters handle:**
+  - More comprehensive checks (e.g., golangci-lint runs 50+ linters)
+  - Project-wide analysis
+  - Style and best practice enforcement
+  - Checks that are too slow for real-time feedback
+  
+  <Info>
+    For JavaScript/TypeScript, Biome LSP handles real-time linting when `biome.json` exists. eslint_d provides additional ESLint-specific checks.
+  </Info>
+</Accordion>
+
+## Common commands
+
+- `<leader>ll` - Run linters for current filetype
+- `:lua require('lint').try_lint()` - Programmatically trigger linting
+- Use standard diagnostic navigation: `[d`, `]d`, `<leader>cd`
+
+<Note>
+  Linter output is displayed as Neovim diagnostics, so all diagnostic commands and keymaps work with linter results.
+</Note>

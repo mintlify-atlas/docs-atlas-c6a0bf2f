@@ -1,80 +1,557 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start
+description: Get productive with essential keybindings and workflows
 ---
 
-## Get started in three steps
+## Leader key
 
-Get your documentation site running locally and make your first customization.
+The leader key is set to `Space`:
 
-### Step 1: Set up your local environment
+```lua
+vim.g.mapleader = " "
+vim.g.maplocalleader = " "
+```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+All custom keybindings use `<leader>` (Space) as the prefix.
+
+## Essential keybindings
+
+### Navigation
+
+<CardGroup cols={2}>
+  <Card title="Line navigation" icon="arrows-left-right">
+    ```vim
+    H  - Jump to start of line (^)
+    L  - Jump to end of line (g_)
+    ```
+  </Card>
+  
+  <Card title="Buffer navigation" icon="window-restore">
+    ```vim
+    <Right>  - Next buffer
+    <Left>   - Previous buffer
+    ```
+  </Card>
+  
+  <Card title="Search navigation" icon="magnifying-glass">
+    ```vim
+    n  - Next match (centered)
+    N  - Previous match (centered)
+    *  - Search word under cursor (centered)
+    ```
+  </Card>
+  
+  <Card title="Quickfix navigation" icon="list">
+    ```vim
+    <M-j>  - Next quickfix item
+    <M-k>  - Previous quickfix item
+    <M-q>  - Open quickfix list
+    ```
+  </Card>
+</CardGroup>
+
+### Editing
+
+<Steps>
+  <Step title="Moving lines">
+    In visual mode, move selected lines up or down:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```vim
+    J  - Move lines down
+    K  - Move lines up
+    ```
+  </Step>
+  
+  <Step title="Indenting">
+    Visual mode indentation that maintains selection:
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    ```vim
+    <  - Indent left (maintains selection)
+    >  - Indent right (maintains selection)
+    ```
+  </Step>
+  
+  <Step title="Split line">
+    Split line at cursor position:
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```vim
+    X  - Split line (maintains indentation)
+    ```
+  </Step>
+  
+  <Step title="Delete without yank">
+    Delete without copying to clipboard:
+    
+    ```vim
+    d  - Delete without copying
+    D  - Delete to end of line without copying
+    ```
+    
+    <Info>
+      Regular delete operations are mapped to the black hole register. Use `cut` or visual+yank for clipboard.
+    </Info>
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## LSP features
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+Language server features are available automatically when a language server is attached:
 
-### Step 3: Go live
+### Code actions
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+```vim
+<leader>ca  - Show code actions (normal or visual mode)
+<leader>cl  - Run code lens actions
+```
+
+<Note>
+  Code actions use tiny-code-action for a minimal, fast interface.
+</Note>
+
+### Diagnostics
+
+<CodeGroup>
+```vim Navigation
+[d  - Previous diagnostic
+]d  - Next diagnostic
+```
+
+```vim Display
+<leader>de  - Show diagnostic error message
+<leader>dy  - Yank diagnostic message
+<leader>q   - Open diagnostic quickfix list
+```
+</CodeGroup>
+
+### Call hierarchy
+
+```vim
+<leader>ci  - Show incoming calls (who calls this)
+<leader>co  - Show outgoing calls (what this calls)
+```
+
+## Git workflow
+
+### Gitsigns (hunk operations)
+
+<Tabs>
+  <Tab title="Navigation">
+    ```vim
+    [g  - Previous hunk
+    ]g  - Next hunk
+    ```
+  </Tab>
+  
+  <Tab title="Viewing changes">
+    ```vim
+    <leader>gp  - Preview hunk inline
+    <leader>gP  - Preview hunk in floating window
+    <leader>gb  - Git blame line
+    <leader>gB  - Git blame buffer
+    <leader>GB  - Toggle blame mode (inline)
+    ```
+  </Tab>
+  
+  <Tab title="Staging">
+    ```vim
+    <leader>ga  - Stage hunk
+    <leader>gA  - Stage entire buffer
+    <leader>gu  - Unstage hunk
+    ```
+  </Tab>
+  
+  <Tab title="Reverting">
+    ```vim
+    <leader>gr  - Reset hunk (discard changes)
+    <leader>gR  - Reset buffer (discard all changes)
+    ```
+  </Tab>
+</Tabs>
+
+### Neogit (interactive git)
+
+```vim
+<leader>gn  - Open Neogit status
+<leader>gc  - Open commit dialog
+```
+
+<Info>
+  Inside Neogit, press `?` to see all available commands. Common operations:
+  - `s` - stage/unstage
+  - `c` - commit menu
+  - `P` - push menu
+  - `F` - pull menu
+  - `z` - stash menu
+</Info>
+
+### CodeDiff (diff viewer)
+
+<CardGroup cols={2}>
+  <Card title="Basic diffs" icon="code-compare">
+    ```vim
+    <leader>dd  - Toggle diff explorer
+    <leader>df  - Diff current file vs HEAD
+    <leader>gD  - Diff buffer vs HEAD (split)
+    ```
+  </Card>
+  
+  <Card title="History" icon="clock-rotate-left">
+    ```vim
+    <leader>dh  - Full repository history
+    <leader>d.  - Current file history
+    ```
+  </Card>
+  
+  <Card title="Branch comparison" icon="code-branch">
+    ```vim
+    <leader>dm  - Diff vs origin/main (merge-base)
+    <leader>dM  - Diff vs custom branch
+    ```
+  </Card>
+</CardGroup>
+
+## Search and replace
+
+### Grug-far (project-wide search)
+
+```vim
+<leader>sR  - Open search/replace interface
+<leader>sW  - Replace word under cursor
+<leader>sF  - Replace in current file
+<leader>sv  - Replace visual selection (visual mode)
+```
+
+<Steps>
+  <Step title="Open grug-far">
+    Press `<leader>sR` to open the search interface.
+  </Step>
+  
+  <Step title="Enter search term">
+    The interface starts in insert mode. Type your search pattern.
+  </Step>
+  
+  <Step title="Preview results">
+    Results appear as you type (debounced by 500ms).
+  </Step>
+  
+  <Step title="Enter replacement">
+    Move to the replace field and enter your replacement text.
+  </Step>
+  
+  <Step title="Execute replace">
+    Review changes and execute the replacement.
+  </Step>
+</Steps>
+
+## Treesitter text objects
+
+Treesitter provides semantic code navigation:
+
+### Text objects
+
+<Tabs>
+  <Tab title="Functions">
+    ```vim
+    af  - Around function
+    if  - Inside function
+    
+    # Navigation
+    ]f  - Next function start
+    ]F  - Next function end
+    [f  - Previous function start
+    [F  - Previous function end
+    ```
+    
+    Example: `daf` deletes entire function, `vif` selects function body.
+  </Tab>
+  
+  <Tab title="Classes">
+    ```vim
+    ac  - Around class
+    ic  - Inside class
+    
+    # Navigation
+    ]c  - Next class start
+    ]C  - Next class end
+    [c  - Previous class start
+    [C  - Previous class end
+    ```
+  </Tab>
+  
+  <Tab title="Parameters">
+    ```vim
+    aa  - Around argument
+    ia  - Inside argument
+    
+    # Swapping
+    <leader>a  - Swap with next parameter
+    <leader>A  - Swap with previous parameter
+    ```
+    
+    Example: `daa` deletes parameter and comma, `dia` deletes parameter only.
+  </Tab>
+  
+  <Tab title="Control flow">
+    ```vim
+    # Loops
+    ao  - Around loop
+    io  - Inside loop
+    
+    # Conditionals
+    ai  - Around conditional
+    ii  - Inside conditional
+    
+    # Returns
+    ar  - Around return
+    ir  - Inside return
+    
+    # Scope
+    as  - Around scope
+    ```
+  </Tab>
+</Tabs>
+
+### Incremental selection
+
+```vim
+<leader>ss  - Start selection
+<leader>si  - Increment selection (expand to next node)
+<leader>sc  - Increment to scope
+<leader>sn  - Decrement selection (shrink)
+```
+
+<Info>
+  Start with `<leader>ss`, then repeatedly press `<leader>si` to expand selection to larger syntax nodes.
+</Info>
+
+## File operations
+
+### Utilities
+
+```vim
+<leader>rc  - Reload current file (:source %)
+<leader>x   - Execute current line as Lua (normal mode)
+<leader>x   - Execute selection as Lua (visual mode)
+<leader>cp  - Copy file path with line number
+```
+
+### Terminal
+
+```vim
+<Esc><Esc>  - Exit terminal mode
+```
+
+### Floating windows
+
+```vim
+<C-w>f  - Focus first floating window
+gX      - Open link under cursor (system default)
+```
+
+## Completion
+
+Completion is powered by blink.cmp with ghost text:
+
+<Tabs>
+  <Tab title="Basic navigation">
+    ```vim
+    <Tab>    - Accept completion / Next item
+    <S-Tab>  - Previous item
+    <C-j>    - Next item (alternative)
+    <C-k>    - Previous item (alternative)
+    ```
+  </Tab>
+  
+  <Tab title="Features">
+    - **Ghost text**: Shows inline preview of top completion
+    - **Auto-brackets**: Automatically adds function parentheses
+    - **Documentation**: Auto-shows docs after 200ms
+    - **Signature help**: Shows function signatures while typing
+    - **Fuzzy matching**: Rust-powered fuzzy search
+  </Tab>
+  
+  <Tab title="Sources">
+    Completion sources in priority order:
+    
+    1. LazyDev (Neovim Lua API)
+    2. LSP (language server)
+    3. Path (file paths)
+    4. Snippets (custom snippets)
+    5. Buffer (current buffer words)
+    6. Dadbod (SQL, only in SQL files)
+  </Tab>
+</Tabs>
+
+## Configuration options
+
+Key editor settings configured in `lua/config/options.lua`:
+
+```lua
+-- Indentation
+vim.opt.expandtab = true      -- Use spaces, not tabs
+vim.opt.shiftwidth = 4        -- 4 spaces per indent
+vim.opt.tabstop = 4           -- Tab displays as 4 spaces
+
+-- UI
+vim.opt.number = true         -- Show line numbers
+vim.opt.relativenumber = true -- Relative line numbers
+vim.opt.cursorline = true     -- Highlight current line number
+vim.opt.signcolumn = "yes:1"  -- Always show sign column
+
+-- Search
+vim.opt.ignorecase = true     -- Case-insensitive search
+vim.opt.smartcase = true      -- Unless capital letters used
+
+-- Editor behavior
+vim.opt.undofile = true       -- Persistent undo
+vim.opt.updatetime = 400      -- Faster completion (default 4000ms)
+vim.opt.timeoutlen = 1000     -- Wait 1s for key sequence
+vim.opt.mouse = "a"           -- Enable mouse support
+```
+
+## Common workflows
+
+### Workflow: Fix type errors
+
+<Steps>
+  <Step title="View diagnostics">
+    Open diagnostics with `<leader>q` to see all issues.
+  </Step>
+  
+  <Step title="Navigate to error">
+    Use `]d` to jump to next diagnostic.
+  </Step>
+  
+  <Step title="Show details">
+    Press `<leader>de` to see full error message.
+  </Step>
+  
+  <Step title="Apply fix">
+    Use `<leader>ca` for code actions if available.
+  </Step>
+</Steps>
+
+### Workflow: Refactor function
+
+<Steps>
+  <Step title="Select function">
+    Position cursor inside function, press `vaf` to select entire function.
+  </Step>
+  
+  <Step title="Extract or modify">
+    Use LSP code actions (`<leader>ca`) or manually edit.
+  </Step>
+  
+  <Step title="Format">
+    Save file with `:w` - formatting happens automatically on save.
+  </Step>
+</Steps>
+
+### Workflow: Stage and commit changes
+
+<Steps>
+  <Step title="Review changes">
+    Navigate hunks with `]g` and `[g`. Preview with `<leader>gp`.
+  </Step>
+  
+  <Step title="Stage hunks">
+    Press `<leader>ga` on each hunk to stage, or `<leader>gA` to stage entire file.
+  </Step>
+  
+  <Step title="Open Neogit">
+    Press `<leader>gn` to open Neogit status.
+  </Step>
+  
+  <Step title="Commit">
+    In Neogit, press `c` for commit menu, then `c` again to commit. Or use `<leader>gc` directly.
+  </Step>
+</Steps>
+
+### Workflow: Search and replace across project
+
+<Steps>
+  <Step title="Open grug-far">
+    Press `<leader>sR` or `<leader>sW` (for word under cursor).
+  </Step>
+  
+  <Step title="Configure search">
+    Enter search term, replacement, and optionally filter by file paths.
+  </Step>
+  
+  <Step title="Review results">
+    Browse results with folding support. Press `<CR>` to jump to location.
+  </Step>
+  
+  <Step title="Execute replace">
+    Follow on-screen instructions to replace all matches.
+  </Step>
+</Steps>
+
+## Tips and tricks
+
+<CardGroup cols={2}>
+  <Card title="Disable command window" icon="ban">
+    The annoying `q:` command window is disabled. Use `:q` to quit.
+  </Card>
+  
+  <Card title="Line numbers in visual mode" icon="list-ol">
+    Press `<leader>ln` in visual mode to copy highlighted line numbers.
+  </Card>
+  
+  <Card title="Preview substitutions" icon="eye">
+    Use `:%s/foo/bar/g` - live preview shows in split window.
+  </Card>
+  
+  <Card title="Format on save" icon="floppy-disk">
+    Formatting happens automatically when you save. No manual command needed.
+  </Card>
+</CardGroup>
+
+## Plugin-specific help
+
+Most plugins have their own help and keybinding lists:
+
+<CodeGroup>
+```vim Neogit
+# Inside Neogit
+?  - Show help
+```
+
+```vim CodeDiff
+# Inside CodeDiff
+g?  - Show help
+```
+
+```vim Lazy
+:Lazy          # Open plugin manager
+:Lazy sync     # Update all plugins
+:Lazy profile  # View startup time
+```
+
+```vim Treesitter
+:TSInstall <lang>      # Install parser
+:TSUpdate              # Update parsers
+:TSModuleInfo          # Show enabled modules
+```
+</CodeGroup>
+
+## Health check
+
+Run health checks to diagnose issues:
+
+```vim
+:checkhealth           # All health checks
+:checkhealth vim.lsp   # LSP health
+:checkhealth nvim-treesitter  # Treesitter health
+```
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Customization" icon="sliders" href="/customization/keymaps">
+    Learn how to customize keybindings and settings
+  </Card>
+  <Card title="LSP configuration" icon="code" href="/languages/lsp-setup">
+    Configure language servers and add custom settings
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

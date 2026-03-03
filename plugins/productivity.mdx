@@ -1,0 +1,398 @@
+---
+title: Productivity plugins
+description: TODO comments, timers, clipboard management, and habit-building tools for enhanced productivity
+---
+
+This configuration includes productivity tools for time management, note-taking, and code organization.
+
+## TODO comments
+
+Highlight and navigate TODO/FIXME/NOTE comments across your codebase:
+
+```lua lua/plugins/productivity.lua
+{
+  "folke/todo-comments.nvim",
+  dependencies = { "nvim-lua/plenary.nvim" },
+  event = "VeryLazy",
+}
+```
+
+### Keyword highlighting
+
+Multiple comment types with distinct colors:
+
+```lua lua/plugins/productivity.lua
+keywords = {
+  FIX = {
+    icon = " ",
+    color = "error",
+    alt = { "FIXME", "BUG", "FIXIT", "ISSUE" },
+  },
+  TODO = { icon = " ", color = "info" },
+  HACK = { icon = " ", color = "warning" },
+  WARN = { icon = " ", color = "warning", alt = { "WARNING", "XXX" } },
+  PERF = { icon = " ", alt = { "OPTIM", "PERFORMANCE", "OPTIMIZE" } },
+  NOTE = { icon = " ", color = "hint", alt = { "INFO" } },
+  TEST = { icon = "⏲ ", color = "test", alt = { "TESTING", "PASSED", "FAILED" } },
+}
+```
+
+<CardGroup cols={3}>
+  <Card title="FIX" icon="wrench">
+    Critical issues requiring fixes
+    Red/error color
+  </Card>
+  <Card title="TODO" icon="list-check">
+    Tasks to complete
+    Blue/info color
+  </Card>
+  <Card title="HACK" icon="code">
+    Temporary workarounds
+    Yellow/warning color
+  </Card>
+  <Card title="WARN" icon="triangle-exclamation">
+    Warnings and edge cases
+    Orange/warning color
+  </Card>
+  <Card title="PERF" icon="gauge-high">
+    Performance optimizations
+    Purple color
+  </Card>
+  <Card title="NOTE" icon="note-sticky">
+    Important notes
+    Green/hint color
+  </Card>
+  <Card title="TEST" icon="flask">
+    Test-related comments
+    Test color
+  </Card>
+</CardGroup>
+
+### Navigation
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `]t` | Next todo | Jump to next TODO comment |
+| `[t` | Previous todo | Jump to previous TODO comment |
+
+```lua lua/plugins/productivity.lua
+{
+  "]t",
+  function()
+    require("todo-comments").jump_next()
+  end,
+  desc = "Next todo comment",
+}
+```
+
+### Example usage
+
+```javascript
+// TODO: Add input validation
+function processData(data) {
+  // FIXME: This breaks with null values
+  return data.map(item => item.value)
+  
+  // PERF: Consider using a Set for O(1) lookup
+  // NOTE: This assumes data is already sorted
+  // HACK: Temporary fix until API is updated
+}
+```
+
+<Info>All TODO keywords are highlighted in the sign column and visible in search results.</Info>
+
+### Search integration
+
+Use Snacks picker to search all TODO comments:
+
+```vim
+:TodoSnacks
+```
+
+Or use Trouble to view them in a list:
+
+```vim
+:TodoTrouble
+```
+
+## Lazyclip
+
+Clipboard manager with history and fuzzy search:
+
+```lua lua/plugins/productivity.lua
+{
+  "atiladefreitas/lazyclip",
+  event = "VeryLazy",
+  opts = {
+    max_history = 100,
+    items_per_page = 9,
+    min_chars = 5,
+  },
+}
+```
+
+### Features
+
+<CardGroup cols={2}>
+  <Card title="Persistent history" icon="clock-rotate-left">
+    Keeps last 100 clipboard items
+  </Card>
+  <Card title="Fuzzy search" icon="magnifying-glass">
+    Search clipboard history by content
+  </Card>
+  <Card title="Pagination" icon="table-list">
+    Navigate through items 9 at a time
+  </Card>
+  <Card title="Quick paste" icon="paste">
+    Insert any historical item instantly
+  </Card>
+</CardGroup>
+
+### Window configuration
+
+```lua lua/plugins/productivity.lua
+window = {
+  relative = "editor",
+  width = 70,
+  height = 12,
+  border = "rounded",
+}
+```
+
+### Keybindings
+
+Inside the Lazyclip window:
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `q` | Close | Close clipboard window |
+| `h` | Previous page | Go to previous page |
+| `l` | Next page | Go to next page |
+| `<CR>` | Paste | Paste selected item |
+| `k` | Move up | Move selection up |
+| `j` | Move down | Move selection down |
+| `d` | Delete | Delete selected item from history |
+
+### Usage example
+
+<Steps>
+  <Step title="Open Lazyclip">
+    Trigger with your configured keymap (check `:Lazyclip`)
+  </Step>
+  <Step title="Navigate history">
+    Use `j`/`k` to browse clipboard items
+    Use `h`/`l` to change pages
+  </Step>
+  <Step title="Search">
+    Type to fuzzy search clipboard content
+  </Step>
+  <Step title="Paste">
+    Press `<CR>` to paste selected item
+  </Step>
+</Steps>
+
+<Note>Only text with 5+ characters is saved to history to avoid cluttering with single-character yanks.</Note>
+
+## Timerly
+
+Simple timer plugin for time management:
+
+```lua lua/plugins/productivity.lua
+{
+  "nvzone/timerly",
+  lazy = true,
+  cmd = "TimerlyToggle",
+  dependencies = "nvzone/volt",
+  opts = {},
+}
+```
+
+### Usage
+
+```vim
+:TimerlyToggle
+```
+
+Opens a floating window with timer controls.
+
+<Info>Perfect for Pomodoro technique or tracking time spent on tasks.</Info>
+
+## Mini.nvim productivity features
+
+Additional productivity tools from mini.nvim:
+
+### Surround
+
+Add, delete, or replace surrounding characters:
+
+```lua
+require("mini.surround").setup()
+```
+
+| Operator | Action | Example |
+|----------|--------|--------|
+| `saiw)` | Add surround | `word` → `(word)` |
+| `sd'` | Delete surround | `'hello'` → `hello` |
+| `sr)'` | Replace surround | `(word)` → `'word'` |
+
+<Tabs>
+  <Tab title="Add">
+    Position cursor on word, then:
+    - `saiw"` → Surround with double quotes
+    - `saiw)` → Surround with parentheses
+    - `saiw]` → Surround with square brackets
+  </Tab>
+  <Tab title="Delete">
+    Position cursor inside surroundings:
+    - `sd"` → Delete double quotes
+    - `sd)` → Delete parentheses
+    - `sd]` → Delete square brackets
+  </Tab>
+  <Tab title="Replace">
+    Position cursor inside surroundings:
+    - `sr)'` → Replace () with ''
+    - `sr]"` → Replace [] with ""
+    - `sr>}` → Replace &lt;&gt; with {}
+  </Tab>
+</Tabs>
+
+### Split/join
+
+Toggle between split and joined code blocks:
+
+```lua
+require("mini.splitjoin").setup({
+  mappings = {
+    toggle = "gS",
+  },
+})
+```
+
+**Example:**
+
+```javascript
+// Before (cursor on line)
+const obj = { name: "John", age: 30, city: "NYC" }
+
+// Press gS
+const obj = {
+  name: "John",
+  age: 30,
+  city: "NYC"
+}
+
+// Press gS again to rejoin
+```
+
+Works with:
+- Object literals
+- Array literals
+- Function arguments
+- Import statements
+- JSX props
+
+### Operators
+
+Additional text operators:
+
+```lua lua/plugins/mini.lua
+require("mini.operators").setup({
+  replace = { prefix = "<leader>or" },
+  exchange = { prefix = "<leader>ox" },
+  sort = { prefix = "<leader>os" },
+  multiply = { prefix = "<leader>om" },
+  evaluate = { prefix = "<leader>oe" },
+})
+```
+
+<CardGroup cols={2}>
+  <Card title="Replace" icon="arrows-rotate">
+    `<leader>oriw` - Replace with register
+  </Card>
+  <Card title="Exchange" icon="right-left">
+    `<leader>oxiw` - Exchange two text objects
+  </Card>
+  <Card title="Sort" icon="arrow-down-a-z">
+    `<leader>osip` - Sort lines in paragraph
+  </Card>
+  <Card title="Multiply" icon="xmark">
+    `<leader>om3iw` - Duplicate word 3 times
+  </Card>
+  <Card title="Evaluate" icon="calculator">
+    `<leader>oei)` - Evaluate expression
+  </Card>
+</CardGroup>
+
+## Session management
+
+Persistent sessions with auto-save:
+
+```lua lua/plugins/sessions.lua
+{
+  "folke/persistence.nvim",
+  event = "BufReadPre",
+  opts = {},
+}
+```
+
+<Info>Sessions are automatically saved and restored, preserving window layouts, buffers, and working directory.</Info>
+
+## Snacks productivity features
+
+Snacks.nvim provides additional productivity tools:
+
+### Scratch buffers
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<leader>.` | Toggle scratch | Quick scratch buffer for notes |
+| `<leader>S` | Select scratch | Choose from multiple scratch buffers |
+
+See [Snacks documentation](/plugins/snacks#scratch-buffers) for details.
+
+### Zen mode
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<leader>z` | Zen mode | Distraction-free editing |
+| `<leader>Z` | Zoom mode | Maximize current window |
+
+See [Snacks documentation](/plugins/snacks#zen-mode) for details.
+
+## Workflow tips
+
+<Tabs>
+  <Tab title="TODO workflow">
+    1. Add TODO comments while coding
+    2. Use `]t`/`[t` to navigate between them
+    3. Search all TODOs with `:TodoSnacks`
+    4. Review and fix items systematically
+  </Tab>
+  <Tab title="Clipboard workflow">
+    1. Yank multiple items (`yy`, `yiw`, etc.)
+    2. Open Lazyclip to see history
+    3. Search or navigate to find desired item
+    4. Paste with `<CR>`
+  </Tab>
+  <Tab title="Pomodoro workflow">
+    1. Open timer with `:TimerlyToggle`
+    2. Set 25-minute work session
+    3. Focus on single task
+    4. Take 5-minute break when timer ends
+    5. Repeat cycle
+  </Tab>
+</Tabs>
+
+## Integration with other plugins
+
+<CardGroup cols={2}>
+  <Card title="Snacks" icon="cookie" href="/plugins/snacks">
+    Additional scratch buffers and zen mode
+  </Card>
+  <Card title="Trouble" icon="triangle-exclamation">
+    View all TODOs in a quickfix-like list
+  </Card>
+  <Card title="Treesitter" icon="tree" href="/plugins/treesitter">
+    Powers surround and split/join with syntax awareness
+  </Card>
+</CardGroup>

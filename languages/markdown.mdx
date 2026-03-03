@@ -1,0 +1,433 @@
+---
+title: Markdown language configuration
+description: Markdown editing with live preview, MDX support, and grammar checking
+---
+
+This configuration provides enhanced Markdown editing with live preview rendering, MDX support for React components, and grammar checking.
+
+## Live preview
+
+The render-markdown.nvim plugin renders Markdown in the buffer:
+
+```lua
+-- From lua/plugins/languages/markdown.lua:2
+{
+  "MeanderingProgrammer/render-markdown.nvim",
+  ft = { "markdown", "mdx" },
+  dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.nvim" },
+  opts = {
+    file_types = { "markdown", "mdx" },
+    html = {
+      render_modes = true,
+    },
+  },
+}
+```
+
+### Features
+
+<CardGroup cols={2}>
+  <Card title="Headings" icon="heading">
+    Different styles and icons for each heading level
+  </Card>
+  <Card title="Code blocks" icon="code">
+    Syntax highlighting within fenced code blocks
+  </Card>
+  <Card title="Lists" icon="list">
+    Rendered bullet points and checkboxes
+  </Card>
+  <Card title="Tables" icon="table">
+    Properly aligned table rendering
+  </Card>
+  <Card title="Links" icon="link">
+    Concealed URLs with descriptive text
+  </Card>
+  <Card title="Emphasis" icon="bold">
+    Bold, italic, and strikethrough rendering
+  </Card>
+</CardGroup>
+
+### Treesitter integration
+
+```lua
+-- From lua/plugins/languages/markdown.lua:13
+pcall(vim.treesitter.language.register, "markdown", "mdx")
+```
+
+MDX files use the markdown Treesitter parser for consistent highlighting.
+
+## MDX support
+
+MDX (Markdown + JSX) is fully supported:
+
+```lua
+-- From lua/plugins/languages/markdown.lua:19
+{
+  "davidmh/mdx.nvim",
+  lazy = false,
+  dependencies = { "nvim-treesitter/nvim-treesitter" },
+}
+```
+
+<Info>
+The mdx.nvim plugin must be loaded early (not lazy) so `.mdx` files are detected correctly.
+</Info>
+
+### What is MDX?
+
+MDX allows you to use JSX components in Markdown:
+
+```mdx
+# My Document
+
+This is regular markdown.
+
+<CustomComponent prop="value">
+  With JSX components!
+</CustomComponent>
+
+## More markdown
+
+Back to regular markdown.
+```
+
+Popular in:
+- Documentation sites (Docusaurus, Nextra)
+- Blogs with interactive elements
+- Component documentation
+
+## Language server
+
+Markdown Oxide LSP is available but currently disabled:
+
+```lua
+-- From lua/plugins/lsp/init.lua:53
+-- TODO: Re-enable markdown_oxide when needed
+-- "markdown_oxide", -- Markdown
+```
+
+The configuration is preserved in `after/lsp/markdown_oxide.lua` for future use.
+
+### markdown_oxide features
+
+When enabled, it provides:
+- Daily note navigation
+- Wiki-style linking
+- Code lens for references
+- Vault-wide search
+
+**Installation:**
+```bash
+cargo install --locked markdown-oxide
+```
+
+## Grammar and spell checking
+
+The harper_ls language server provides grammar checking:
+
+```lua
+-- From lua/plugins/lsp/init.lua:59
+vim.lsp.enable({
+  "harper_ls", -- Grammar/spell checking for markdown, gitcommit, etc.
+})
+```
+
+### What harper_ls checks
+
+- Grammar errors
+- Spelling mistakes
+- Style suggestions
+- Common writing issues
+
+### Supported filetypes
+
+- `markdown`
+- `mdx`
+- `gitcommit`
+- Plain text files
+
+**Installation:**
+```bash
+cargo install --locked harper-ls
+```
+
+## Formatting
+
+Markdown files are formatted with markdownlint-cli2:
+
+```lua
+-- From lua/plugins/formatter.lua:68
+markdown = { "markdownlint-cli2", stop_after_first = true }
+```
+
+Format-on-save is enabled by default.
+
+**Installation:**
+```bash
+npm install -g markdownlint-cli2
+```
+
+### markdownlint configuration
+
+Create a `.markdownlint.jsonc` file in your project root:
+
+```jsonc
+{
+  "default": true,
+  "MD013": false,  // Disable line length rule
+  "MD033": false,  // Allow inline HTML
+  "MD041": false   // Don't require first line to be h1
+}
+```
+
+## Linting
+
+Markdown linting also uses markdownlint-cli2:
+
+```lua
+-- From lua/plugins/linting.lua:69
+markdown = { "markdownlint-cli2" }
+```
+
+Trigger linting with `<leader>ll`.
+
+<Note>
+The same tool is used for both formatting and linting. Formatting fixes issues automatically, while linting reports them.
+</Note>
+
+## Common workflows
+
+### Live preview
+
+1. Open a Markdown file
+2. Preview renders automatically
+3. Edit and see changes in real-time
+
+### Working with headings
+
+Headings render with different styles:
+- `#` renders largest
+- `##` slightly smaller
+- Continue through `######`
+
+### Code blocks
+
+````markdown
+```lua
+local x = 42
+```
+````
+
+Syntax highlighting works for:
+- lua, python, javascript, typescript
+- go, rust, c, cpp
+- bash, sh, zsh
+- json, yaml, toml
+- And many more via Treesitter
+
+### Tables
+
+```markdown
+| Column 1 | Column 2 |
+|----------|----------|
+| Value 1  | Value 2  |
+```
+
+Tables render with proper alignment.
+
+### Lists and checkboxes
+
+```markdown
+- Bullet point
+- Another point
+  - Nested point
+
+- [ ] Unchecked task
+- [x] Completed task
+```
+
+Checkboxes render as actual checkboxes.
+
+### Links
+
+```markdown
+[Link text](https://example.com)
+[Reference link][ref]
+
+[ref]: https://example.com "Title"
+```
+
+URLs are concealed, showing only link text.
+
+## MDX-specific features
+
+### Component imports
+
+```mdx
+import { CustomComponent } from './components'
+
+# Document
+
+<CustomComponent />
+```
+
+Autocompletion works for imported components (if you have TypeScript LSP configured).
+
+### Props and attributes
+
+```mdx
+<Component
+  prop1="value"
+  prop2={variable}
+  onClick={() => console.log('clicked')}
+/>
+```
+
+JSX syntax highlighting and validation.
+
+### Mixing markdown and JSX
+
+```mdx
+## Markdown Section
+
+Regular markdown text.
+
+<div className="custom">
+  
+  ### More Markdown
+  
+  Inside JSX!
+  
+</div>
+```
+
+## Keymaps
+
+Standard LSP keymaps (when harper_ls or markdown_oxide is active):
+
+| Keymap | Action |
+|--------|--------|
+| `K` | Hover documentation |
+| `ga` | Code action (fix grammar/spelling) |
+| `<leader>fb` | Format with markdownlint |
+| `<leader>ll` | Lint file |
+| `]d` / `[d` | Next/prev diagnostic |
+
+## Installation summary
+
+<Steps>
+  <Step title="Install markdownlint">
+    ```bash
+    npm install -g markdownlint-cli2
+    ```
+  </Step>
+  <Step title="Install harper_ls">
+    ```bash
+    cargo install --locked harper-ls
+    ```
+  </Step>
+  <Step title="Optional: Install markdown_oxide">
+    ```bash
+    cargo install --locked markdown-oxide
+    ```
+    Then enable it in `lua/plugins/lsp/init.lua:53`.
+  </Step>
+  <Step title="Verify installation">
+    ```bash
+    markdownlint-cli2 --version
+    harper-ls --version
+    ```
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### Preview not rendering
+
+1. Check Treesitter is installed: `:TSInstall markdown`
+2. Verify render-markdown is loaded: `:Lazy`
+3. Try toggling render: `:RenderMarkdown toggle`
+
+### MDX not recognized
+
+1. Verify mdx.nvim is loaded: `:Lazy`
+2. Check filetype: `:set filetype?` (should be `mdx`)
+3. Restart Neovim
+
+### Grammar checking not working
+
+1. Check harper_ls is installed: `harper-ls --version`
+2. Run `:LspInfoCustom` to see if it's attached
+3. Verify filetype is supported
+4. Check logs: `:LspLog`
+
+### Formatting not working
+
+1. Check markdownlint is installed: `markdownlint-cli2 --version`
+2. Run `:ConformInfo`
+3. Manually format: `<leader>fb`
+4. Check for `.markdownlint.jsonc` conflicts
+
+## Advanced configuration
+
+### Custom render-markdown settings
+
+Edit `lua/plugins/languages/markdown.lua:6` to customize rendering:
+
+```lua
+opts = {
+  file_types = { "markdown", "mdx" },
+  html = { render_modes = true },
+  -- Add custom settings:
+  headings = { "󰲡 ", "󰲣 ", "󰲥 ", "󰲧 ", "󰲩 ", "󰲫 " },
+  code = { enabled = true },
+  checkbox = {
+    checked = { icon = '✔ ' },
+    unchecked = { icon = '✘ ' },
+  },
+}
+```
+
+### Enable markdown_oxide
+
+1. Uncomment in `lua/plugins/lsp/init.lua:53`:
+   ```lua
+   "markdown_oxide",
+   ```
+
+2. Uncomment config in `after/lsp/markdown_oxide.lua`
+
+3. Restart Neovim
+
+### Custom markdownlint rules
+
+Create `.markdownlint.jsonc`:
+
+```jsonc
+{
+  "default": true,
+  "MD003": { "style": "atx" },  // Heading style
+  "MD007": { "indent": 2 },     // List indentation
+  "MD013": false,               // Line length
+  "MD024": false,               // Duplicate headings
+  "MD033": false,               // Inline HTML
+  "MD041": false                // First line heading
+}
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="TypeScript" href="/languages/typescript" icon="code">
+    For MDX with TypeScript components
+  </Card>
+  <Card title="Formatting" href="/languages/formatting" icon="paintbrush">
+    Learn more about formatters
+  </Card>
+  <Card title="Linting" href="/languages/linting" icon="shield-check">
+    Learn more about linters
+  </Card>
+  <Card title="LSP setup" href="/languages/lsp-setup" icon="server">
+    Configure language servers
+  </Card>
+</CardGroup>

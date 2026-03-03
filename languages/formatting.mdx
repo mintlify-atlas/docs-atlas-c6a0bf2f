@@ -1,0 +1,290 @@
+---
+title: Formatting with conform.nvim
+description: Configure code formatters for automatic formatting on save
+---
+
+This configuration uses [conform.nvim](https://github.com/stevearc/conform.nvim) for code formatting. Format-on-save is enabled by default with a 1-second timeout.
+
+## Configuration
+
+Formatters are configured in `lua/plugins/formatter.lua`:
+
+```lua
+-- From lua/plugins/formatter.lua:5
+return {
+  "stevearc/conform.nvim",
+  event = { "BufWritePre" },
+  cmd = { "ConformInfo" },
+}
+```
+
+## Format on save
+
+Automatic formatting is enabled when you save a file:
+
+```lua
+-- From lua/plugins/formatter.lua:27
+format_on_save = {
+  timeout_ms = 1000,
+  lsp_format = "fallback",
+}
+```
+
+<Info>
+If formatting takes longer than 1 second, it will be aborted. If no formatter is configured, LSP formatting is used as fallback.
+</Info>
+
+## Manual formatting
+
+You can also format manually:
+
+```lua
+-- From lua/plugins/formatter.lua:9
+{
+  "<leader>fb",
+  function()
+    require("conform").format({ async = true }, function(err, did_edit)
+      if not err and did_edit then
+        vim.notify("Code formatted", vim.log.levels.INFO, { title = "Conform" })
+      end
+    end)
+  end,
+  mode = { "n", "v" },
+  desc = "[F]ormat [B]uffer",
+}
+```
+
+Press `<leader>fb` in normal or visual mode to format.
+
+## Formatters by language
+
+### Lua
+
+```lua
+-- From lua/plugins/formatter.lua:44
+lua = { "stylua" }
+```
+
+**Installation:**
+```bash
+cargo install stylua
+# or
+brew install stylua
+```
+
+### JavaScript/TypeScript
+
+```lua
+-- From lua/plugins/formatter.lua:54
+javascript = { "biome-check", "prettier", stop_after_first = true },
+javascriptreact = { "biome-check", "prettier", stop_after_first = true },
+typescript = { "biome-check", "prettier", stop_after_first = true },
+typescriptreact = { "biome-check", "prettier", stop_after_first = true },
+```
+
+<Note>
+Biome is tried first if `biome.json` or `biome.jsonc` exists in the project. Otherwise, Prettier is used.
+</Note>
+
+**biome-check behavior:**
+```lua
+-- From lua/plugins/formatter.lua:33
+formatters = {
+  ["biome-check"] = {
+    condition = function(_, ctx)
+      return vim.fs.find(
+        { "biome.json", "biome.jsonc" },
+        { path = ctx.filename, upward = true }
+      )[1]
+    end,
+  },
+}
+```
+
+The `biome-check` formatter runs `biome check --write` which handles:
+- Code formatting
+- Import sorting
+- Safe lint fixes
+
+**Installation:**
+```bash
+npm install -g @biomejs/biome prettier
+```
+
+### Go
+
+```lua
+-- From lua/plugins/formatter.lua:71
+go = { "goimports", "gofumpt" }
+```
+
+Both formatters run in sequence:
+1. `goimports` - Organize imports
+2. `gofumpt` - Stricter formatting than gofmt
+
+**Installation:**
+```bash
+go install golang.org/x/tools/cmd/goimports@latest
+go install mvdan.cc/gofumpt@latest
+```
+
+### C/C++
+
+```lua
+-- From lua/plugins/formatter.lua:49
+c = { "clang_format" },
+cpp = { "clang_format" },
+```
+
+**Installation:**
+```bash
+brew install clang-format
+# or install via LLVM
+```
+
+### Shell scripts
+
+```lua
+-- From lua/plugins/formatter.lua:74
+sh = { "shfmt" },
+bash = { "shfmt" },
+zsh = { "shfmt" },
+```
+
+**Installation:**
+```bash
+brew install shfmt
+# or
+go install mvdan.cc/sh/v3/cmd/shfmt@latest
+```
+
+### Web and config files
+
+```lua
+-- From lua/plugins/formatter.lua:60
+json = { "biome-check", "prettier", stop_after_first = true },
+jsonc = { "biome-check", "prettier", stop_after_first = true },
+css = { "biome-check", "prettier", stop_after_first = true },
+scss = { "biome-check", "prettier", stop_after_first = true },
+html = { "biome-check", "prettier", stop_after_first = true },
+yaml = { "yamlfmt", stop_after_first = true },
+yml = { "yamlfmt", stop_after_first = true },
+toml = { "tombi", stop_after_first = true },
+markdown = { "markdownlint-cli2", stop_after_first = true },
+```
+
+**Installation:**
+```bash
+# YAML
+go install github.com/google/yamlfmt/cmd/yamlfmt@latest
+
+# TOML
+cargo install --locked tombi-cli
+
+# Markdown
+npm install -g markdownlint-cli2
+```
+
+### Dockerfile
+
+```lua
+-- From lua/plugins/formatter.lua:79
+dockerfile = { "dockerfmt" }
+```
+
+**Installation:**
+```bash
+brew install dockerfmt
+```
+
+## Checking configuration
+
+Use the `:ConformInfo` command to see:
+- Available formatters for current filetype
+- Formatter status (available/not available)
+- Formatter command and arguments
+
+## Format expression
+
+Conform provides a custom `formatexpr` for use with the `gq` operator:
+
+```lua
+-- From lua/plugins/formatter.lua:23
+vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+```
+
+This allows you to use `gq` to format text selections.
+
+## Error handling
+
+```lua
+-- From lua/plugins/formatter.lua:26
+opts = {
+  notify_on_error = true,
+}
+```
+
+You'll be notified if a formatter fails.
+
+## Complete formatter list
+
+All formatters configured:
+
+| Language | Formatters | Priority |
+|----------|-----------|----------|
+| Lua | stylua | |
+| JavaScript/TypeScript | biome-check, prettier | biome first |
+| JSON/JSONC | biome-check, prettier | biome first |
+| CSS/SCSS | biome-check, prettier | biome first |
+| HTML | biome-check, prettier | biome first |
+| Go | goimports, gofumpt | both run |
+| C/C++ | clang_format | |
+| Shell | shfmt | |
+| YAML | yamlfmt | |
+| TOML | tombi | |
+| Markdown | markdownlint-cli2 | |
+| Dockerfile | dockerfmt | |
+
+## Installation guide
+
+For complete installation instructions, see `docs/install.md` in the source repository.
+
+### Quick install
+
+<Tabs>
+  <Tab title="npm">
+    ```bash
+    npm install -g prettier @biomejs/biome markdownlint-cli2
+    ```
+  </Tab>
+  <Tab title="Homebrew">
+    ```bash
+    brew install stylua shfmt clang-format dockerfmt
+    ```
+  </Tab>
+  <Tab title="Go">
+    ```bash
+    go install golang.org/x/tools/cmd/goimports@latest
+    go install mvdan.cc/gofumpt@latest
+    go install mvdan.cc/sh/v3/cmd/shfmt@latest
+    go install github.com/google/yamlfmt/cmd/yamlfmt@latest
+    ```
+  </Tab>
+  <Tab title="Cargo">
+    ```bash
+    cargo install stylua
+    cargo install --locked tombi-cli
+    ```
+  </Tab>
+</Tabs>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Linting" href="/languages/linting" icon="shield-check">
+    Configure linters with nvim-lint
+  </Card>
+  <Card title="LSP setup" href="/languages/lsp-setup" icon="server">
+    Configure language servers
+  </Card>
+</CardGroup>
