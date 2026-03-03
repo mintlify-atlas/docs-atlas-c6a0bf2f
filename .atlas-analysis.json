@@ -1,0 +1,129 @@
+{
+  "projectType": "general",
+  "projectName": "Snehil's Neovim Configuration",
+  "projectDescription": "A comprehensive Neovim configuration optimized for full-stack development with LSP, completion, and modern UI plugins.",
+  "theme": "palm",
+  "primaryColor": "#7c3aed",
+  "lightColor": "#a78bfa",
+  "darkColor": "#6d28d9",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Configuration",
+            "pages": [
+              "core/options",
+              "core/keymaps",
+              "core/autocmds"
+            ]
+          },
+          {
+            "group": "Language Support",
+            "pages": [
+              "languages/overview",
+              "languages/lsp-setup",
+              "languages/formatting",
+              "languages/linting",
+              "languages/typescript",
+              "languages/go",
+              "languages/lua",
+              "languages/markdown"
+            ]
+          },
+          {
+            "group": "Plugin Guide",
+            "pages": [
+              "plugins/overview",
+              "plugins/completions",
+              "plugins/git",
+              "plugins/snacks",
+              "plugins/treesitter",
+              "plugins/ui-enhancements",
+              "plugins/editing",
+              "plugins/productivity"
+            ]
+          },
+          {
+            "group": "Customization",
+            "pages": [
+              "customization/adding-plugins",
+              "customization/lsp-overrides",
+              "customization/keymaps",
+              "customization/themes"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Keymaps",
+            "pages": [
+              "reference/keymaps/general",
+              "reference/keymaps/lsp",
+              "reference/keymaps/git",
+              "reference/keymaps/navigation"
+            ]
+          },
+          {
+            "group": "Configuration Files",
+            "pages": [
+              "reference/config/options",
+              "reference/config/autocmds",
+              "reference/config/neovide"
+            ]
+          },
+          {
+            "group": "Plugin Reference",
+            "pages": [
+              "reference/plugins/lazy",
+              "reference/plugins/blink-cmp",
+              "reference/plugins/lspconfig",
+              "reference/plugins/conform",
+              "reference/plugins/nvim-lint"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Modern LSP setup with 15+ language servers (TypeScript, Go, Lua, C/C++, HTML/CSS, and more)",
+    "Blink.cmp for fast, intelligent autocompletion with LSP integration",
+    "Snacks.nvim integration for powerful pickers, dashboard, and UI utilities",
+    "Comprehensive Git integration with Gitsigns, Neogit, and LazyGit",
+    "Treesitter-based syntax highlighting, folding, and text objects",
+    "Conform.nvim for automatic formatting on save with multiple formatters",
+    "nvim-lint for on-demand code analysis and quality checks",
+    "Custom keymaps organized by feature with which-key integration",
+    "Database management via vim-dadbod with UI and completion support",
+    "Modular plugin architecture with lazy loading for optimal performance",
+    "WSL-specific optimizations for clipboard and system integration",
+    "Extensive UI customizations: statusline, tabline, diagnostics, and floating windows"
+  ],
+  "publicApiSurface": [
+    "init.lua - Main entry point that loads core modules",
+    "lua/config/options.lua - Editor behavior and UI settings",
+    "lua/config/keymaps.lua - Global keymap definitions",
+    "lua/core/lazy.lua - Plugin manager bootstrap and configuration",
+    "lua/core/autocmds.lua - Autocommands for file types and events",
+    "lua/core/utils.lua - Utility functions for path copying and line numbers",
+    "lua/plugins/*.lua - Individual plugin configurations (28 plugin files)",
+    "lua/plugins/lsp/init.lua - LSP configuration and keymaps",
+    "lua/plugins/lsp/commands.lua - Custom LSP commands and utilities",
+    "after/lsp/*.lua - Language-specific LSP overrides (12 language servers)",
+    "after/ftplugin/*.lua - Filetype-specific settings",
+    "after/snippets/ - Custom snippet definitions for various languages"
+  ]
+}
